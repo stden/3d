@@ -12,6 +12,7 @@ export default [
       'data/**',
       'test-results/**',
       'playwright-report/**',
+      'coverage/**',
     ],
   },
   js.configs.recommended,

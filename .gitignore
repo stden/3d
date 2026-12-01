@@ -5,6 +5,7 @@
 /data/
 /test-results/
 /playwright-report/
+/coverage/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

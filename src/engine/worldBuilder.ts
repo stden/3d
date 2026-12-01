@@ -80,7 +80,7 @@ function createGroundMesh(biomeId: string, radius: number): THREE.Mesh {
     if (y > 1.5) {
       const h = sampleIslandHeight(biomeId, x, z);
       posAttr.setY(i, h);
-    } else if (y < -1.5) {
+    } else {
       posAttr.setY(i, -3.6);
     }
   }
@@ -104,7 +104,7 @@ function addLanternPost(
   woodMat: THREE.Material,
   ironMat: THREE.Material,
   flickers: FlickerLight[],
-  colliders?: IslandColliders,
+  colliders: IslandColliders,
   colorHex = 0xffa64d,
   addPointLight = true,
 ): void {
@@ -143,15 +143,13 @@ function addLanternPost(
   }
 
   scene.add(group);
-  if (colliders) {
-    colliders.cylinders.push({
-      x: pos.x,
-      z: pos.z,
-      minY: pos.y,
-      maxY: pos.y + 3.0,
-      radius: 0.25,
-    });
-  }
+  colliders.cylinders.push({
+    x: pos.x,
+    z: pos.z,
+    minY: pos.y,
+    maxY: pos.y + 3.0,
+    radius: 0.25,
+  });
 }
 
 function addMedievalSignpost(
@@ -604,7 +602,7 @@ export function buildMedievalWorld(
 
   // Build 5 islands
   biomes.slice(0, 5).forEach((biome, idx) => {
-    const center = ISLAND_COORDS[idx] ?? new THREE.Vector3(idx * 65, 0, -65);
+    const center = ISLAND_COORDS[idx];
     const radius = idx === 0 ? 20 : idx === 2 ? 20 : 19;
     const accentColor = new THREE.Color(biome.accent_hex || '#f4c96b');
     const fogColor = new THREE.Color(biome.fog_hex || '#0c1322');
@@ -742,7 +740,7 @@ export function buildMedievalWorld(
         new THREE.Vector3(-15.4, 1.75, 0),
       ];
       biomes.slice(1, 5).forEach((targetBiome, pIdx) => {
-        const pPos = portalOffsets[pIdx] ?? new THREE.Vector3(12, 1.75, 12);
+        const pPos = portalOffsets[pIdx];
         const pColor = new THREE.Color(targetBiome.accent_hex || '#f4c96b');
         const arch = buildPortalArch(scene, pPos, center, pColor, stoneMat);
         portals.push({

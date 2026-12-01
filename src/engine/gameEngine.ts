@@ -52,6 +52,7 @@ export class CrystalGameEngine {
   private crystalLight = new THREE.PointLight(0xffb85c, 4.2, 42, 1.4);
   private currentFog = new THREE.Color(0x0d1524);
   private targetFog = new THREE.Color(0x0d1524);
+  private sceneFog = new THREE.FogExp2(0x0d1524, 0.013);
 
   private activeBiomeId: string;
   private collectedShards: Set<string>;
@@ -174,7 +175,7 @@ export class CrystalGameEngine {
 
   private setupLighting(): void {
     this.scene.background = this.currentFog;
-    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.013);
+    this.scene.fog = this.sceneFog;
 
     this.hemiLight.position.set(0, 40, 0);
     this.scene.add(this.hemiLight);
@@ -485,7 +486,6 @@ export class CrystalGameEngine {
   }
 
   private damageEnemy(enemy: IslandSceneRecord['enemies'][number], amount: number, stagger = false): void {
-    if (enemy.state === 'dead') return;
     enemy.hp = Math.max(0, enemy.hp - amount);
     enemy.hitFlashTimer = 0.14;
     if (stagger) {
@@ -850,7 +850,8 @@ export class CrystalGameEngine {
             e.mesh.rotation.y = Math.atan2(dir.x, dir.z);
           }
         }
-      } else if (e.state === 'windup') {
+      } else {
+        // e.state === 'windup'
         e.stateTimer -= dt;
         tMat.opacity = 0.72;
         const dir = this.physics.position.clone().sub(e.position);
@@ -941,10 +942,8 @@ export class CrystalGameEngine {
     const desired = this.targetFog.clone().lerp(restoredHorizon, restoration * 0.5);
     this.currentFog.lerp(desired, Math.min(1, dt * 3.5));
     this.scene.background = this.currentFog;
-    if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.color.copy(this.currentFog);
-      this.scene.fog.density = THREE.MathUtils.lerp(0.0135, 0.008, restoration);
-    }
+    this.sceneFog.color.copy(this.currentFog);
+    this.sceneFog.density = THREE.MathUtils.lerp(0.0135, 0.008, restoration);
 
     // Flicker lanterns gently like candlelight in bard.mafigrad.com
     for (const fl of this.world.flickerLights) {
@@ -1052,7 +1051,7 @@ export class CrystalGameEngine {
       if (this.collectedShards.has(isl.biomeId)) {
         questProgressText = 'Осколок собран! Вернитесь через портал в Храм.';
       } else if (done < tot) {
-        questProgressText = `${isl.objectives[0]?.label ?? 'Испытания'}: ${done} / ${tot}`;
+        questProgressText = `${isl.objectives[0].label}: ${done} / ${tot}`;
       } else if (boss) {
         questProgressText = `Победите босса: ${boss.name}`;
       } else {
@@ -1193,7 +1192,7 @@ export function renderMinimap(canvas: HTMLCanvasElement, hud: EngineHudState): v
       ctx.beginPath();
       ctx.arc(mx, my, 3, 0, Math.PI * 2);
       ctx.fill();
-    } else if (m.kind === 'shard') {
+    } else {
       ctx.fillStyle = '#ffe588';
       ctx.beginPath();
       ctx.arc(mx, my, 4.4, 0, Math.PI * 2);
