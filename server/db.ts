@@ -154,7 +154,7 @@ function seedIfEmpty(db: DatabaseSync): void {
         lore_fragment:
           'Старейшины помнят: метеоритный ливень лишь отвлёк стражу — истинный удар пришёл из магического разлома внутри самого Храма.',
         accent_hex: '#46f0c8',
-        fog_hex: '#090b16',
+        fog_hex: '#2b3f5c',
         order_index: 0,
       },
       {
@@ -176,7 +176,7 @@ function seedIfEmpty(db: DatabaseSync): void {
         lore_fragment:
           'На листьях остались ожоги того же тёмного портала, что открылся в Храме — разведчики Ордена уже искали осколки заранее.',
         accent_hex: '#3be88d',
-        fog_hex: '#081b15',
+        fog_hex: '#264a40',
         order_index: 1,
       },
       {
@@ -198,7 +198,7 @@ function seedIfEmpty(db: DatabaseSync): void {
         lore_fragment:
           'Звёздные карты архипелага фиксируют искусственное искривление метеоритной траектории за три дня до удара по родному миру.',
         accent_hex: '#4ad2ff',
-        fog_hex: '#0a1829',
+        fog_hex: '#3a5d84',
         order_index: 2,
       },
       {
@@ -220,7 +220,7 @@ function seedIfEmpty(db: DatabaseSync): void {
         lore_fragment:
           'Скрижали Города Эха впервые называют имя заговорщиков — «Орден Теней», собирающий ядра умирающих миров.',
         accent_hex: '#6d9bff',
-        fog_hex: '#091127',
+        fog_hex: '#244260',
         order_index: 3,
       },
       {
@@ -242,7 +242,7 @@ function seedIfEmpty(db: DatabaseSync): void {
         lore_fragment:
           'Главная цель Ордена Теней — не просто уничтожить родной мир, а перековать осколки Кристалла в ключ к абсолютной власти над порталами.',
         accent_hex: '#ff6f59',
-        fog_hex: '#1c0b10',
+        fog_hex: '#462c34',
         order_index: 4,
       },
     ];

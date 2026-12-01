@@ -28,6 +28,8 @@ describe('src/engine/worldBuilder.ts', () => {
     expect(built.centerShardMeshes).toHaveLength(5);
     expect(built.companionWisps).toHaveLength(2);
     expect(built.meteors).toHaveLength(8);
+    expect(built.chimneySmoke).toHaveLength(6);
+    expect(built.flickerLights.every((f) => Boolean(f.halo))).toBe(true);
 
     const temple = built.islands.get('temple')!;
     expect(temple.portals).toHaveLength(4);
@@ -70,9 +72,10 @@ describe('src/engine/worldBuilder.ts', () => {
       'ash-citadel-anchor-1',
     ]);
 
-    const built = buildMedievalWorld(scene, emptyHexBiomes, collected, completed, glow);
+    const built = buildMedievalWorld(scene, emptyHexBiomes, collected, completed, glow, 8);
 
     expect(built.islands.get('temple')!.shardGroup.visible).toBe(false);
+    expect(built.islands.get('temple')!.fogColor.getHex()).toBe(0x2b3f5c);
     expect(built.islands.get('emerald-wilds')!.objectives[0].activated).toBe(true);
     expect(built.islands.get('wind-archipelago')!.objectives[0].activated).toBe(true);
     expect(built.islands.get('sunken-echo')!.objectives[0].activated).toBe(true);

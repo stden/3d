@@ -7,7 +7,7 @@ import {
   stepCharacterPhysics,
   type PhysicsCharacterState,
 } from './physics';
-import { createGlowSpriteTexture } from './textures';
+import { createGlowSpriteTexture, createSkyDomeTexture } from './textures';
 import type {
   EngineHudState,
   HealthOrbEntity,
@@ -46,12 +46,14 @@ export class CrystalGameEngine {
   private world!: BuiltWorld;
   private particles!: ParticleSystem;
   private glowTexture: THREE.Texture;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
 
-  private hemiLight = new THREE.HemisphereLight(0x88b3e8, 0x201a16, 0.95);
-  private moonLight = new THREE.DirectionalLight(0xb8d4f8, 1.45);
-  private crystalLight = new THREE.PointLight(0xffb85c, 4.2, 42, 1.4);
-  private currentFog = new THREE.Color(0x0d1524);
-  private targetFog = new THREE.Color(0x0d1524);
+  private hemiLight = new THREE.HemisphereLight(0xc2dcff, 0x7d6247, 1.65);
+  private moonLight = new THREE.DirectionalLight(0xffe0b2, 2.25);
+  private rimLight = new THREE.DirectionalLight(0x8bb8ff, 0.82);
+  private crystalLight = new THREE.PointLight(0xffca74, 6.0, 48, 1.3);
+  private currentFog = new THREE.Color(0x2b3f5c);
+  private targetFog = new THREE.Color(0x2b3f5c);
 
   private activeBiomeId: string;
   private collectedShards: Set<string>;
@@ -81,10 +83,10 @@ export class CrystalGameEngine {
   private enemyBoltGeom = new THREE.SphereGeometry(0.28, 8, 8);
 
   // Camera
-  private camYaw = 0.42;
-  private camPitch = 0.34;
-  private camDist = 10.5;
-  private targetCamDist = 10.5;
+  private camYaw = 0.22;
+  private camPitch = 0.22;
+  private camDist = 8.4;
+  private targetCamDist = 8.4;
 
   // Input
   private keys = new Set<string>();
@@ -123,12 +125,14 @@ export class CrystalGameEngine {
     this.particles = new ParticleSystem(this.scene);
     this.initRenderer();
     this.setupLighting();
+    const anisotropy = this.renderer ? Math.min(this.renderer.capabilities.getMaxAnisotropy(), 8) : 4;
     this.world = buildMedievalWorld(
       this.scene,
       biomes,
       this.collectedShards,
       this.completedObjectives,
       this.glowTexture,
+      anisotropy,
     );
 
     const startIsl = this.getActiveIsland();
@@ -163,9 +167,18 @@ export class CrystalGameEngine {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.42;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer = renderer;
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envSkyTex = createSkyDomeTexture();
+      envSkyTex.mapping = THREE.EquirectangularReflectionMapping;
+      this.envRenderTarget = pmrem.fromEquirectangular(envSkyTex);
+      this.scene.environment = this.envRenderTarget.texture;
+      this.scene.environmentIntensity = 0.85;
+      envSkyTex.dispose();
+      pmrem.dispose();
     } catch {
       this.renderer = null;
       this.shellEl.classList.add('webgl-fallback');
@@ -174,22 +187,28 @@ export class CrystalGameEngine {
 
   private setupLighting(): void {
     this.scene.background = this.currentFog;
-    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.013);
+    this.scene.fog = new THREE.FogExp2(this.currentFog.getHex(), 0.0082);
 
     this.hemiLight.position.set(0, 40, 0);
     this.scene.add(this.hemiLight);
 
-    this.moonLight.position.set(20, 32, 16);
+    this.moonLight.position.set(26, 36, 20);
     this.moonLight.castShadow = true;
-    this.moonLight.shadow.mapSize.set(1024, 1024);
+    this.moonLight.shadow.mapSize.set(2048, 2048);
+    this.moonLight.shadow.bias = -0.0004;
+    this.moonLight.shadow.normalBias = 0.03;
     this.moonLight.shadow.camera.near = 2;
     this.moonLight.shadow.camera.far = 95;
-    this.moonLight.shadow.camera.left = -26;
-    this.moonLight.shadow.camera.right = 26;
-    this.moonLight.shadow.camera.top = 26;
-    this.moonLight.shadow.camera.bottom = -26;
+    this.moonLight.shadow.camera.left = -28;
+    this.moonLight.shadow.camera.right = 28;
+    this.moonLight.shadow.camera.top = 28;
+    this.moonLight.shadow.camera.bottom = -28;
     this.scene.add(this.moonLight);
     this.scene.add(this.moonLight.target);
+
+    this.rimLight.position.set(-22, 18, -18);
+    this.scene.add(this.rimLight);
+    this.scene.add(this.rimLight.target);
 
     this.crystalLight.position.set(0, 5.2, 0);
     this.scene.add(this.crystalLight);
@@ -233,9 +252,11 @@ export class CrystalGameEngine {
     this.physics.grounded = true;
     this.clearProjectiles();
 
-    // Update shadow camera focus to new island center
-    this.moonLight.position.set(isl.center.x + 20, isl.center.y + 32, isl.center.z + 16);
+    // Update shadow & rim light focus to new island center
+    this.moonLight.position.set(isl.center.x + 26, isl.center.y + 36, isl.center.z + 20);
     this.moonLight.target.position.copy(isl.center);
+    this.rimLight.position.set(isl.center.x - 22, isl.center.y + 18, isl.center.z - 18);
+    this.rimLight.target.position.copy(isl.center);
     this.world.skyDome.position.copy(isl.center);
 
     this.particles.spawnShockwave(this.physics.position, isl.accentColor.getHex(), 4.5, 0.5);
@@ -937,25 +958,39 @@ export class CrystalGameEngine {
     const total = Math.max(1, this.biomes.length);
     const restoration = this.collectedShards.size / total;
 
-    const restoredHorizon = new THREE.Color(0x162a34);
+    const restoredHorizon = new THREE.Color(0x4c7491);
     const desired = this.targetFog.clone().lerp(restoredHorizon, restoration * 0.5);
     this.currentFog.lerp(desired, Math.min(1, dt * 3.5));
     this.scene.background = this.currentFog;
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.copy(this.currentFog);
-      this.scene.fog.density = THREE.MathUtils.lerp(0.0135, 0.008, restoration);
+      this.scene.fog.density = THREE.MathUtils.lerp(0.0082, 0.0045, restoration);
     }
 
-    // Flicker lanterns gently like candlelight in bard.mafigrad.com
+    // Flicker lanterns gently with subtle volumetric halo pulsing
     for (const fl of this.world.flickerLights) {
       const wave = Math.sin(elapsed * 7.2 + fl.phase) * 0.35 + Math.sin(elapsed * 13.7 + fl.phase) * 0.2;
       fl.light.intensity = fl.baseIntensity + wave;
+      fl.halo.scale.setScalar(2.6 + wave * 0.45);
     }
-    this.world.heroRig.lanternLight.intensity = 4.6 + Math.sin(elapsed * 8.5) * 0.35;
+    this.world.heroRig.lanternLight.intensity = 5.4 + Math.sin(elapsed * 8.5) * 0.4;
 
-    // Trees bloom from withered autumn-grey into lush living emerald-gold
-    const withered = new THREE.Color(0x52392b);
-    const living = new THREE.Color(0x2fb36c);
+    // Animate cozy chimney smoke wisps drifting skyward
+    for (const puff of this.world.chimneySmoke) {
+      const cycle = ((elapsed * 0.42 + puff.phase) % 1 + 1) % 1;
+      puff.mesh.position.set(
+        puff.basePos.x + Math.sin(elapsed * 1.1 + puff.phase * 6) * 0.32 + cycle * 0.55,
+        puff.basePos.y + cycle * 3.8,
+        puff.basePos.z + Math.cos(elapsed * 0.9 + puff.phase * 4) * 0.24,
+      );
+      puff.mesh.scale.setScalar(0.65 + cycle * 1.45);
+      const mat = puff.mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.sin(cycle * Math.PI) * 0.36;
+    }
+
+    // Trees bloom from warm autumn-amber into lush living emerald-gold
+    const withered = new THREE.Color(0x9c6030);
+    const living = new THREE.Color(0x37c979);
     this.world.treeCanopies.forEach(({ mesh, mat }, idx) => {
       const s = THREE.MathUtils.lerp(0.8, 1.24, restoration);
       mesh.scale.setScalar(s + Math.sin(elapsed * 1.4 + idx) * 0.025);
@@ -1146,6 +1181,7 @@ export class CrystalGameEngine {
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.clearProjectiles();
     this.particles.dispose();
+    this.envRenderTarget?.dispose();
     this.renderer?.dispose();
   }
 }

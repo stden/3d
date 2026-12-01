@@ -13,6 +13,7 @@ vi.mock('three', async (importOriginal) => {
     public toneMapping = 0;
     public toneMappingExposure = 1;
     public outputColorSpace = '';
+    public capabilities = { getMaxAnisotropy: vi.fn(() => 8) };
     constructor() {
       if (throwWebGL) {
         throw new Error('WebGL disabled');
@@ -23,9 +24,17 @@ vi.mock('three', async (importOriginal) => {
     render = vi.fn();
     dispose = vi.fn();
   }
+  class MockPMREMGenerator {
+    fromEquirectangular = vi.fn(() => ({
+      texture: new actual.Texture(),
+      dispose: vi.fn(),
+    }));
+    dispose = vi.fn();
+  }
   return {
     ...actual,
     WebGLRenderer: MockWebGLRenderer,
+    PMREMGenerator: MockPMREMGenerator,
   };
 });
 

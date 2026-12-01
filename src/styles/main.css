@@ -1,11 +1,11 @@
 :root {
-  --bg: #080b14;
-  --oak: rgba(18, 13, 10, 0.86);
-  --oak-deep: rgba(12, 9, 7, 0.94);
-  --brass: rgba(214, 165, 92, 0.44);
-  --brass-bright: #f4c96b;
-  --parchment: #f3e5cc;
-  --muted: #cbb99b;
+  --bg: #182438;
+  --oak: rgba(34, 24, 18, 0.78);
+  --oak-deep: rgba(24, 17, 13, 0.9);
+  --brass: rgba(232, 186, 112, 0.52);
+  --brass-bright: #f7d47c;
+  --parchment: #f8ecd5;
+  --muted: #dac8aa;
   --emerald: #46f0c8;
   --crimson: #e05344;
   --font-display: 'Cormorant Garamond', Georgia, serif;
@@ -46,9 +46,9 @@ body {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 42%, rgba(244, 175, 85, 0.22), transparent 45%),
-    radial-gradient(circle at 20% 20%, rgba(44, 72, 118, 0.35), transparent 55%),
-    linear-gradient(180deg, #090d19 0%, #151822 100%);
+    radial-gradient(circle at 50% 44%, rgba(246, 198, 118, 0.34), transparent 48%),
+    radial-gradient(circle at 22% 22%, rgba(86, 128, 184, 0.42), transparent 58%),
+    linear-gradient(180deg, #1e3150 0%, #476589 62%, #a87e5c 100%);
 }
 
 .scene-shell.webgl-fallback .webgl-fallback-bg {
@@ -59,7 +59,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(4, 5, 10, 0.68) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(18, 28, 46, 0.24) 100%);
 }
 
 .damage-vignette {
