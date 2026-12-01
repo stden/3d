@@ -12,5 +12,5 @@
     "noUnusedParameters": true,
     "resolveJsonModule": true
   },
-  "include": ["playwright.config.ts", "tests/**/*.ts"]
+  "include": ["playwright.config.ts", "tests/e2e/**/*.ts"]
 }

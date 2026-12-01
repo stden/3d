@@ -8,7 +8,7 @@
     "build": "npm run build:client && npm run build:server",
     "build:client": "tsc --noEmit && vite build",
     "build:server": "tsc -p tsconfig.server.json",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.bench.json --noEmit && tsc -p tsconfig.e2e.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.bench.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint:ts": "eslint .",
     "lint:css": "stylelint \"src/**/*.css\"",
     "lint:csp": "node scripts/check-csp.mjs",
@@ -16,6 +16,8 @@
     "check": "npm run lint && npm run build && npm run lint:csp",
     "build:bench": "tsc -p tsconfig.bench.json --noEmit && node scripts/build-bench.mjs",
     "bench": "npm run build:bench && node dist-bench/run.mjs",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "start:mcp": "node dist-server/index.js"
@@ -32,12 +34,15 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.15.0",
     "@types/three": "^0.174.0",
+    "@vitest/coverage-v8": "^3.2.7",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
+    "happy-dom": "^21.0.4",
     "stylelint": "^18.1.0",
     "tinybench": "^6.2.5",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.74.0",
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "vitest": "^3.2.7"
   }
 }

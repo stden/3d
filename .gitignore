@@ -2,9 +2,11 @@
 /dist/
 /dist-server/
 /dist-bench/
+/coverage/
 /data/
 /test-results/
 /playwright-report/
+/coverage/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

@@ -1052,7 +1052,7 @@ export class CrystalGameEngine {
       if (this.collectedShards.has(isl.biomeId)) {
         questProgressText = 'Осколок собран! Вернитесь через портал в Храм.';
       } else if (done < tot) {
-        questProgressText = `${isl.objectives[0]?.label ?? 'Испытания'}: ${done} / ${tot}`;
+        questProgressText = `${isl.objectives[0].label}: ${done} / ${tot}`;
       } else if (boss) {
         questProgressText = `Победите босса: ${boss.name}`;
       } else {
@@ -1193,7 +1193,7 @@ export function renderMinimap(canvas: HTMLCanvasElement, hud: EngineHudState): v
       ctx.beginPath();
       ctx.arc(mx, my, 3, 0, Math.PI * 2);
       ctx.fill();
-    } else if (m.kind === 'shard') {
+    } else {
       ctx.fillStyle = '#ffe588';
       ctx.beginPath();
       ctx.arc(mx, my, 4.4, 0, Math.PI * 2);
