@@ -1,0 +1,24 @@
+{
+  "name": "Кристалл Жизни / Сердце Мира — 3D.hara.center",
+  "short_name": "Сердце Мира 3D",
+  "description": "Интерактивный 3D-движок кооперативного фэнтези-приключения «Кристалл Жизни» («Сердце Мира»): 5 миров, порталы, бои с Орденом Теней и ChatGPT MCP.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080b14",
+  "theme_color": "#120d0a",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
