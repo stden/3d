@@ -250,6 +250,32 @@ describe('src/main.ts', () => {
     // Window keydown hides controls banner
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
     expect(document.getElementById('controls-banner')?.classList.contains('is-hidden')).toBe(true);
+
+    // Multi-client MCP selector & copy buttons (resolved, rejected, missing clipboard)
+    for (const cid of ['claude', 'grok', 'ide', 'chatgpt']) {
+      document
+        .querySelector<HTMLButtonElement>(`.mcp-client-pill[data-client="${cid}"]`)
+        ?.click();
+    }
+    expect(document.getElementById('mcp-client-snippet')?.textContent).toContain(
+      'https://3d.hara.center/mcp',
+    );
+
+    const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText: writeTextSpy } });
+    document.getElementById('btn-copy-mcp-url')?.click();
+    await Promise.resolve();
+    expect(writeTextSpy).toHaveBeenCalledWith('https://3d.hara.center/mcp');
+
+    writeTextSpy.mockRejectedValueOnce(new Error('denied'));
+    document.getElementById('btn-copy-mcp-snippet')?.click();
+    await Promise.resolve();
+    expect(document.getElementById('toast-title')?.textContent).toBe('Скопируйте вручную');
+
+    vi.stubGlobal('navigator', {});
+    document.getElementById('btn-copy-mcp-url')?.click();
+    await Promise.resolve();
+    expect(document.getElementById('toast-title')?.textContent).toBe('Скопируйте вручную');
   });
 
   it('handles storage errors, non-string/invalid save payloads, failed/invalid MCP sync, and optional DOM omissions', async () => {
@@ -272,6 +298,8 @@ describe('src/main.ts', () => {
       'btn-open-codex',
       'btn-open-portals',
       'btn-close-codex',
+      'btn-copy-mcp-url',
+      'btn-copy-mcp-snippet',
       'skill-jump',
       'skill-interact',
       'btn-sync-mcp',
@@ -284,6 +312,9 @@ describe('src/main.ts', () => {
     const extraTab = document.createElement('button');
     extraTab.className = 'codex-tab';
     document.body.appendChild(extraTab);
+    const extraClient = document.createElement('button');
+    extraClient.className = 'mcp-client-pill';
+    document.getElementById('mcp-client-pills')?.appendChild(extraClient);
     const extraDpad = document.createElement('button');
     extraDpad.className = 'dpad-btn';
     document.body.appendChild(extraDpad);
@@ -299,6 +330,7 @@ describe('src/main.ts', () => {
 
     document.getElementById('tab-legend')?.remove();
     extraTab.click();
+    extraClient.click();
     // writeSave error caught on progress change
     capturedCallbacks.onProgressChanged([], [], 'temple');
     capturedCallbacks.onToggleCodex(); // switches when tab-legend is missing (if (el) false branch)

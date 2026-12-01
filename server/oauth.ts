@@ -149,6 +149,14 @@ function oauthError(
   sendJson(res, status, { error, error_description: errorDescription });
 }
 
+const ALLOWED_DESKTOP_SCHEMES = new Set([
+  'claude:',
+  'cursor:',
+  'vscode:',
+  'vscode-insiders:',
+  'windsurf:',
+]);
+
 function isAllowedRedirectUri(raw: string): boolean {
   if (!raw || raw.length > 512) return false;
   let parsed: URL;
@@ -162,7 +170,17 @@ function isAllowedRedirectUri(raw: string): boolean {
   if (parsed.protocol === 'http:') {
     return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
   }
+  if (ALLOWED_DESKTOP_SCHEMES.has(parsed.protocol)) {
+    return Boolean(parsed.hostname || parsed.pathname);
+  }
   return false;
+}
+
+function isAllowedResource(raw: string, publicUrl: string): boolean {
+  if (!raw) return true;
+  const normalized = raw.trim().replace(/\/+$/, '');
+  const base = publicUrl.replace(/\/+$/, '');
+  return normalized === base || normalized === `${base}/mcp`;
 }
 
 function parseFormOrJson(raw: string, contentType: string): Record<string, string> {
@@ -212,7 +230,9 @@ export function isAuthorizedBearer(
   db: DatabaseSync,
   masterToken: string,
 ): boolean {
-  const token = extractBearerToken(req);
+  const apiKeyHeader = req.headers['x-api-key'];
+  const apiKey = typeof apiKeyHeader === 'string' && apiKeyHeader.trim() ? apiKeyHeader.trim() : null;
+  const token = extractBearerToken(req) ?? apiKey;
   if (!token) return false;
   if (safeEqual(token, masterToken)) return true;
 
@@ -245,6 +265,7 @@ interface AuthorizeParams {
   code_challenge_method: string;
   state: string;
   scope: string;
+  resource: string;
 }
 
 interface VerifiedClient {
@@ -256,6 +277,7 @@ interface VerifiedClient {
 function verifyAuthorizeParams(
   db: DatabaseSync,
   params: AuthorizeParams,
+  publicUrl: string,
 ): { ok: true; client: VerifiedClient } | { ok: false; status: number; code: string; message: string } {
   if (params.response_type !== 'code') {
     return { ok: false, status: 400, code: 'unsupported_response_type', message: 'Поддерживается только response_type=code' };
@@ -265,6 +287,9 @@ function verifyAuthorizeParams(
   }
   if (!params.redirect_uri || !isAllowedRedirectUri(params.redirect_uri)) {
     return { ok: false, status: 400, code: 'invalid_request', message: 'Недопустимый redirect_uri' };
+  }
+  if (!isAllowedResource(params.resource, publicUrl)) {
+    return { ok: false, status: 400, code: 'invalid_target', message: 'Недопустимый resource indicator' };
   }
   if (params.code_challenge_method !== 'S256' || !params.code_challenge || params.code_challenge.length < 43) {
     return { ok: false, status: 400, code: 'invalid_request', message: 'Требуется PKCE code_challenge_method=S256' };
@@ -416,11 +441,12 @@ function renderConsentHtml(
       <input type="hidden" name="code_challenge_method" value="${escapeHtml(params.code_challenge_method)}">
       <input type="hidden" name="state" value="${escapeHtml(params.state)}">
       <input type="hidden" name="scope" value="${escapeHtml(client.scope)}">
+      <input type="hidden" name="resource" value="${escapeHtml(params.resource)}">
       <label for="token">Ключ доступа владельца (MCP_ACCESS_TOKEN)</label>
       <input id="token" name="token" type="password" required autocomplete="current-password" placeholder="Вставьте ключ администратора">
       <button type="submit">Разрешить доступ</button>
     </form>
-    <p class="hint">После подтверждения браузер вернётся в ChatGPT или ваш MCP-клиент.</p>
+    <p class="hint">После подтверждения браузер вернётся в ChatGPT, Claude, Grok или другой MCP-клиент.</p>
   </main>
 </body>
 </html>`;
@@ -457,7 +483,11 @@ export async function handleOAuthRoute(
     return true;
   }
 
-  if (method === 'GET' && path === '/.well-known/oauth-authorization-server') {
+  if (
+    method === 'GET' &&
+    (path === '/.well-known/oauth-authorization-server' ||
+      path === '/.well-known/openid-configuration')
+  ) {
     sendJson(res, 200, {
       issuer: cfg.publicUrl,
       authorization_endpoint: `${cfg.publicUrl}/authorize`,
@@ -581,8 +611,9 @@ export async function handleOAuthRoute(
       code_challenge_method: url.searchParams.get('code_challenge_method') ?? '',
       state: url.searchParams.get('state') ?? '',
       scope: url.searchParams.get('scope') ?? 'mcp',
+      resource: url.searchParams.get('resource') ?? '',
     };
-    const verified = verifyAuthorizeParams(db, params);
+    const verified = verifyAuthorizeParams(db, params, cfg.publicUrl);
     if (!verified.ok) {
       oauthError(res, verified.status, verified.code, verified.message);
       return true;
@@ -613,8 +644,9 @@ export async function handleOAuthRoute(
       code_challenge_method: form.get('code_challenge_method') ?? '',
       state: form.get('state') ?? '',
       scope: form.get('scope') ?? 'mcp',
+      resource: form.get('resource') ?? '',
     };
-    const verified = verifyAuthorizeParams(db, params);
+    const verified = verifyAuthorizeParams(db, params, cfg.publicUrl);
     if (!verified.ok) {
       oauthError(res, verified.status, verified.code, verified.message);
       return true;
@@ -705,6 +737,12 @@ export async function handleOAuthRoute(
     }
 
     pruneExpiredOAuth(db);
+
+    const tokenResource = fields.resource || '';
+    if (!isAllowedResource(tokenResource, cfg.publicUrl)) {
+      oauthError(res, 400, 'invalid_target', 'Недопустимый resource indicator');
+      return true;
+    }
 
     if (grantType === 'authorization_code') {
       const code = fields.code || '';

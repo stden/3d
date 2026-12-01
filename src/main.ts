@@ -10,6 +10,95 @@ import { CrystalGameEngine, renderMinimap } from './engine/gameEngine';
 import type { EngineHudState, SavedProgress } from './engine/types';
 
 const SAVE_KEY = 'crystal3d_save_v2';
+const MCP_URL = 'https://3d.hara.center/mcp';
+
+type McpClientId = 'chatgpt' | 'claude' | 'grok' | 'ide';
+
+interface McpClientGuide {
+  summary: string;
+  steps: string[];
+  snippet: string;
+}
+
+const MCP_CLIENT_GUIDES: Record<McpClientId, McpClientGuide> = {
+  chatgpt: {
+    summary: 'ChatGPT Connectors (Developer Mode) через OAuth 2.1 + PKCE S256 и динамическую регистрацию.',
+    steps: [
+      'Откройте Settings -> Apps & Connectors -> Create в ChatGPT.',
+      `Укажите MCP Server URL: ${MCP_URL} и выберите Authentication: OAuth.`,
+      'На экране подтверждения введите MCP_ACCESS_TOKEN администратора.',
+    ],
+    snippet: [
+      `Server URL: ${MCP_URL}`,
+      'Auth:       OAuth 2.1 (PKCE S256 + RFC 7591)',
+      'Discovery:  https://3d.hara.center/.well-known/oauth-protected-resource/mcp',
+    ].join('\n'),
+  },
+  claude: {
+    summary: 'Поддержка claude.ai (Custom Connector OAuth 2.1), Claude Code (Streamable HTTP) и Claude Desktop.',
+    steps: [
+      `В веб-версии claude.ai добавьте Custom Connector с URL ${MCP_URL} (OAuth сработает автоматически).`,
+      'Для Claude Code выполните команду ниже в терминале.',
+      'Для Claude Desktop используйте mcp-remote в claude_desktop_config.json.',
+    ],
+    snippet: [
+      `claude mcp add --transport http crystal3d ${MCP_URL}`,
+      '',
+      '// claude_desktop_config.json (через Authorization или OAuth mcp-remote):',
+      '{',
+      '  "mcpServers": {',
+      '    "crystal3d": {',
+      '      "command": "npx",',
+      `      "args": ["-y", "mcp-remote", "${MCP_URL}"]`,
+      '    }',
+      '  }',
+      '}',
+    ].join('\n'),
+  },
+  grok: {
+    summary: 'Grok (xAI API / Responses API): прямое подключение удалённого MCP-сервера через Bearer или X-API-Key.',
+    steps: [
+      'В запросе к xAI API (/v1/responses) добавьте объект {"type": "mcp"} в массив tools.',
+      `Укажите server_url: "${MCP_URL}" и заголовок Authorization: Bearer <MCP_ACCESS_TOKEN> (или X-API-Key).`,
+      'Grok сразу получит все 12 инструментов управления мирами, персонажами и лором.',
+    ],
+    snippet: JSON.stringify(
+      {
+        type: 'mcp',
+        server_label: 'crystal3d',
+        server_url: MCP_URL,
+        authorization: 'Bearer <MCP_ACCESS_TOKEN>',
+      },
+      null,
+      2,
+    ),
+  },
+  ide: {
+    summary: 'Универсальный конфиг для Cursor, VS Code, Windsurf (custom URI schemes + Bearer) и Gemini CLI.',
+    steps: [
+      'Добавьте конфигурацию mcpServers в настройки вашего редактора или CLI.',
+      'Поддерживается как OAuth 2.1 (с redirect на cursor://, vscode://, windsurf://), так и статический Bearer/X-API-Key.',
+      'После сохранения обновите список инструментов MCP.',
+    ],
+    snippet: [
+      `// Gemini CLI: gemini mcp add --transport http crystal3d ${MCP_URL}`,
+      JSON.stringify(
+        {
+          mcpServers: {
+            crystal3d: {
+              url: MCP_URL,
+              headers: {
+                Authorization: 'Bearer <MCP_ACCESS_TOKEN>',
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    ].join('\n\n'),
+  },
+};
 
 function loadSave(): SavedProgress {
   try {
@@ -69,6 +158,7 @@ class CrystalEngineApp {
   private engine: CrystalGameEngine;
   private codexOpen = false;
   private activeTab: 'legend' | 'worlds' | 'shadows' | 'mcp' = 'legend';
+  private activeMcpClient: McpClientId = 'chatgpt';
   private toastTimer: number | null = null;
   private damageTimer: number | null = null;
 
@@ -116,6 +206,10 @@ class CrystalEngineApp {
   private charactersCards = document.getElementById('characters-cards') as HTMLElement;
   private mcpSyncStatus = document.getElementById('mcp-sync-status') as HTMLElement;
   private mcpCounts = document.getElementById('mcp-counts') as HTMLElement;
+  private mcpClientPills = document.getElementById('mcp-client-pills') as HTMLElement;
+  private mcpClientSummary = document.getElementById('mcp-client-summary') as HTMLElement;
+  private mcpClientSteps = document.getElementById('mcp-client-steps') as HTMLElement;
+  private mcpClientSnippet = document.getElementById('mcp-client-snippet') as HTMLElement;
   private victoryModal = document.getElementById('victory-modal') as HTMLElement;
 
   constructor() {
@@ -146,6 +240,7 @@ class CrystalEngineApp {
 
     this.bindUi();
     this.renderCodex();
+    this.renderMcpClientGuide();
     void this.syncFromServer(false);
   }
 
@@ -159,6 +254,24 @@ class CrystalEngineApp {
         const tab = btn.dataset.tab as typeof this.activeTab | undefined;
         if (tab) this.switchCodexTab(tab);
       });
+    });
+
+    this.mcpClientPills.querySelectorAll<HTMLButtonElement>('.mcp-client-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const client = btn.dataset.client as McpClientId | undefined;
+        if (client && client in MCP_CLIENT_GUIDES) {
+          this.activeMcpClient = client;
+          this.renderMcpClientGuide();
+        }
+      });
+    });
+
+    document.getElementById('btn-copy-mcp-url')?.addEventListener('click', () => {
+      void this.copyText(MCP_URL, 'URL MCP скопирован');
+    });
+
+    document.getElementById('btn-copy-mcp-snippet')?.addEventListener('click', () => {
+      void this.copyText(MCP_CLIENT_GUIDES[this.activeMcpClient].snippet, 'Конфиг скопирован');
     });
 
     this.skillSpark.addEventListener('click', () => this.engine.triggerSpark());
@@ -212,6 +325,33 @@ class CrystalEngineApp {
       btn.addEventListener('pointerleave', onUp);
       btn.addEventListener('pointercancel', onUp);
     });
+  }
+
+  private async copyText(text: string, title: string): Promise<void> {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(text);
+      this.showToast(title, 'Готово к вставке в клиент.');
+    } catch {
+      this.showToast('Скопируйте вручную', text, 5000);
+    }
+  }
+
+  private renderMcpClientGuide(): void {
+    const guide = MCP_CLIENT_GUIDES[this.activeMcpClient];
+    this.mcpClientPills
+      .querySelectorAll<HTMLButtonElement>('.mcp-client-pill')
+      .forEach((btn) => {
+        const active = btn.dataset.client === this.activeMcpClient;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    this.mcpClientSummary.textContent = guide.summary;
+    clearEl(this.mcpClientSteps);
+    guide.steps.forEach((step) => {
+      this.mcpClientSteps.appendChild(createEl('li', '', step));
+    });
+    this.mcpClientSnippet.textContent = guide.snippet;
   }
 
   private applyHud(hud: EngineHudState): void {
@@ -307,7 +447,7 @@ class CrystalEngineApp {
         this.renderCodex();
         this.mcpSyncStatus.textContent = 'Актуально (онлайн)';
         if (notifyUser) {
-          this.showToast('Мир синхронизирован', 'Данные загружены из базы ChatGPT MCP.');
+          this.showToast('Мир синхронизирован', 'Данные загружены с MCP-сервера 3d.hara.center.');
         }
       }
     } catch {

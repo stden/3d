@@ -690,6 +690,95 @@ progress::-webkit-progress-bar {
   color: var(--emerald);
 }
 
+.mcp-endpoint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-mini {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--brass);
+  background: rgba(244, 201, 107, 0.12);
+  color: var(--brass-bright);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-mini:hover {
+  background: rgba(244, 201, 107, 0.24);
+}
+
+.mcp-clients-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(214, 165, 92, 0.22);
+}
+
+.mcp-client-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mcp-client-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 165, 92, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mcp-client-pill.is-active {
+  color: var(--oak-deep);
+  background: var(--brass-bright);
+  border-color: var(--brass-bright);
+}
+
+.mcp-client-summary {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--parchment);
+}
+
+.mcp-client-steps {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+
+.mcp-snippet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mcp-snippet-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(214, 165, 92, 0.24);
+  background: rgba(8, 10, 16, 0.86);
+  color: var(--emerald);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  overflow-x: auto;
+  user-select: text;
+}
+
 .mcp-actions-row {
   display: flex;
   flex-wrap: wrap;

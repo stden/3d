@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Кристалл Жизни / Сердце Мира — 3D фэнтези-мир (3d.hara.center)</title>
-  <meta name="description" content="Бесплатная 3D-игра в браузере «Кристалл Жизни / Сердце Мира»: исследуйте 5 миров через порталы, собирайте осколки, сражайтесь с Орденом Теней и управляйте миром через ChatGPT MCP.">
-  <meta name="keywords" content="Кристалл Жизни, Сердце Мира, 3D игра в браузере, WebGL RPG, Three.js фэнтези, ChatGPT MCP, кооперативная ролевая игра">
+  <meta name="description" content="Бесплатная 3D-игра в браузере «Кристалл Жизни / Сердце Мира»: исследуйте 5 миров через порталы, собирайте осколки, сражайтесь с Орденом Теней и управляйте миром по MCP из ChatGPT, Claude и Grok.">
+  <meta name="keywords" content="Кристалл Жизни, Сердце Мира, 3D игра в браузере, WebGL RPG, Three.js фэнтези, ChatGPT MCP, Claude MCP, Grok MCP, кооперативная ролевая игра">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#120d0a">
   <link rel="canonical" href="https://3d.hara.center/">
@@ -47,7 +47,7 @@
           "alternateName": "Heart of the World 3D",
           "url": "https://3d.hara.center/",
           "image": "https://3d.hara.center/og-cover.png",
-          "description": "Интерактивный 3D-движок кооперативного фэнтези-приключения с порталами в пять миров, заклинаниями и интеграцией ChatGPT MCP.",
+          "description": "Интерактивный 3D-движок кооперативного фэнтези-приключения с порталами в пять миров, заклинаниями и интеграцией MCP для ChatGPT, Claude и Grok.",
           "genre": ["Fantasy RPG", "3D Adventure", "WebGL"],
           "gamePlatform": ["Web Browser", "WebGL"],
           "applicationCategory": "Game",
@@ -208,7 +208,7 @@
         <button type="button" data-tab="legend" class="codex-tab is-active" role="tab" aria-selected="true">Легенда</button>
         <button type="button" data-tab="worlds" class="codex-tab" role="tab" aria-selected="false">Миры и Порталы</button>
         <button type="button" data-tab="shadows" class="codex-tab" role="tab" aria-selected="false">Персонажи и Орден Теней</button>
-        <button type="button" data-tab="mcp" class="codex-tab" role="tab" aria-selected="false">ChatGPT MCP</button>
+        <button type="button" data-tab="mcp" class="codex-tab" role="tab" aria-selected="false">AI MCP</button>
       </nav>
 
       <div class="codex-content">
@@ -244,18 +244,37 @@
           <div id="characters-cards" class="codex-grid"></div>
         </section>
 
-        <!-- TAB: CHATGPT MCP -->
+        <!-- TAB: AI MCP CONNECTORS -->
         <section id="tab-mcp" class="codex-pane" hidden>
           <div class="parchment-block">
-            <h3>Живая связь с ChatGPT MCP</h3>
+            <h3>Подключение по MCP (ChatGPT, Claude, Grok и др.)</h3>
             <p>
-              Все миры, персонажи, названия, квесты и записи лора синхронизируются с сервером по OAuth 2.1 MCP.
+              Все миры, персонажи, названия, квесты и записи лора синхронизируются с сервером по Streamable HTTP MCP с OAuth 2.1 (PKCE S256 + DCR) и Bearer / X-API-Key.
             </p>
             <div class="mcp-info-grid">
-              <div><span>MCP Endpoint:</span> <code>https://3d.hara.center/mcp</code></div>
+              <div class="mcp-endpoint-row">
+                <span>MCP Endpoint:</span>
+                <code>https://3d.hara.center/mcp</code>
+                <button type="button" id="btn-copy-mcp-url" class="btn-mini">Копировать</button>
+              </div>
               <div><span>Статус синхронизации:</span> <strong id="mcp-sync-status">Загрузка...</strong></div>
               <div><span>В базе сейчас:</span> <strong id="mcp-counts">—</strong></div>
               <div><span>Аудио движка:</span> <strong>Звук отключён (этап 1)</strong></div>
+            </div>
+            <div class="mcp-clients-box">
+              <div id="mcp-client-pills" class="mcp-client-pills" role="group" aria-label="Инструкции для MCP-клиентов">
+                <button type="button" data-client="chatgpt" class="mcp-client-pill is-active" aria-pressed="true">ChatGPT</button>
+                <button type="button" data-client="claude" class="mcp-client-pill" aria-pressed="false">Claude</button>
+                <button type="button" data-client="grok" class="mcp-client-pill" aria-pressed="false">Grok (xAI)</button>
+                <button type="button" data-client="ide" class="mcp-client-pill" aria-pressed="false">Cursor / VS Code / CLI</button>
+              </div>
+              <p id="mcp-client-summary" class="mcp-client-summary"></p>
+              <ol id="mcp-client-steps" class="mcp-client-steps"></ol>
+              <div class="mcp-snippet-header">
+                <span>Конфигурация / команда подключения</span>
+                <button type="button" id="btn-copy-mcp-snippet" class="btn-mini">Копировать</button>
+              </div>
+              <pre class="mcp-snippet-pre"><code id="mcp-client-snippet"></code></pre>
             </div>
             <div class="mcp-actions-row">
               <button type="button" id="btn-sync-mcp" class="btn-brass">Обновить из MCP</button>

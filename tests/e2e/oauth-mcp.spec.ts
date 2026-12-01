@@ -64,6 +64,30 @@ test.describe('OAuth 2.1 + ChatGPT Remote MCP', () => {
     expect(asm.registration_endpoint).toContain('/register');
     expect(asm.code_challenge_methods_supported).toContain('S256');
 
+    const oidcRes = await request.get('/.well-known/openid-configuration');
+    expect(oidcRes.status()).toBe(200);
+    const oidc = (await oidcRes.json()) as { token_endpoint: string };
+    expect(oidc.token_endpoint).toContain('/token');
+
+    // Desktop client DCR (Cursor/Claude/VS Code custom URI scheme) + X-API-Key header check (Grok/server-to-server)
+    const cursorReg = await request.post('/register', {
+      data: {
+        client_name: 'Cursor IDE',
+        redirect_uris: ['cursor://anysphere.cursor-mcp/oauth/callback'],
+        token_endpoint_auth_method: 'none',
+      },
+    });
+    expect(cursorReg.status()).toBe(201);
+
+    const apiKeyRes = await request.post('/mcp', {
+      headers: {
+        'X-API-Key': TEST_MASTER_TOKEN,
+        Accept: 'application/json, text/event-stream',
+      },
+      data: { jsonrpc: '2.0', id: 100, method: 'tools/list', params: {} },
+    });
+    expect(apiKeyRes.status()).toBe(200);
+
     const unauth = await request.post('/mcp', {
       data: { jsonrpc: '2.0', id: 1, method: 'initialize' },
     });

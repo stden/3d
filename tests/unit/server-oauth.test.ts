@@ -162,6 +162,27 @@ describe('server/oauth.ts helpers', () => {
         MASTER_TOKEN,
       ),
     ).toBe(false);
+    expect(
+      isAuthorizedBearer(
+        createMockReqRes({ headers: { 'x-api-key': `  ${MASTER_TOKEN}  ` } }).req,
+        db,
+        MASTER_TOKEN,
+      ),
+    ).toBe(true);
+    expect(
+      isAuthorizedBearer(
+        createMockReqRes({ headers: { 'x-api-key': 'valid-access' } }).req,
+        db,
+        MASTER_TOKEN,
+      ),
+    ).toBe(true);
+    expect(
+      isAuthorizedBearer(
+        createMockReqRes({ headers: { 'x-api-key': '   ' } }).req,
+        db,
+        MASTER_TOKEN,
+      ),
+    ).toBe(false);
 
     const { res } = createMockReqRes();
     sendUnauthorizedMcp(res, CFG.publicUrl);
@@ -201,6 +222,13 @@ describe('server/oauth.ts routes', () => {
     });
     expect(authMeta.res.statusCode).toBe(200);
     expect(authMeta.res.json<{ issuer: string }>().issuer).toBe('https://3d.hara.center');
+
+    const oidcMeta = await runOAuth(db, {
+      method: 'GET',
+      path: '/.well-known/openid-configuration',
+    });
+    expect(oidcMeta.res.statusCode).toBe(200);
+    expect(oidcMeta.res.json<{ issuer: string }>().issuer).toBe('https://3d.hara.center');
 
     db.close();
   });
@@ -284,12 +312,30 @@ describe('server/oauth.ts routes', () => {
       remoteAddress: '10.1.0.6',
       body: JSON.stringify({
         client_name: 123, // non-string -> default
-        redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+        redirect_uris: [
+          'https://chatgpt.com/connector_platform_oauth_redirect',
+          'claude://oauth/callback',
+          'claude:///oauth/callback',
+          'cursor://anysphere.cursor-mcp/oauth/callback',
+          'vscode://mcp/cb',
+          'vscode-insiders://mcp/cb',
+          'windsurf://mcp/cb',
+        ],
         token_endpoint_auth_method: 'client_secret_basic',
       }),
     });
     expect(privReg.res.statusCode).toBe(201);
     expect(privReg.res.json<{ client_secret?: string }>().client_secret).toBeTruthy();
+
+    for (const badCustomUri of ['cursor:', 'javascript:alert(1)']) {
+      const badCustomReg = await runOAuth(db, {
+        method: 'POST',
+        path: '/register',
+        remoteAddress: '10.1.0.7',
+        body: JSON.stringify({ redirect_uris: [badCustomUri] }),
+      });
+      expect(badCustomReg.res.statusCode).toBe(400);
+    }
 
     // /register rate limit (>20 requests from same IP)
     for (let i = 0; i < 20; i++) {
@@ -309,6 +355,31 @@ describe('server/oauth.ts routes', () => {
     expect(rateLimited.res.statusCode).toBe(429);
 
     db.close();
+
+    // When all 200 clients have active tokens, none can be evicted -> 429 too_many_clients
+    const dbFull = createDb();
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    const insClient = dbFull.prepare(
+      `INSERT INTO oauth_clients (client_id, client_secret_hash, client_name, redirect_uris_json, token_endpoint_auth_method, created_at)
+       VALUES (?, NULL, ?, ?, 'none', ?)`,
+    );
+    const insTok = dbFull.prepare(
+      'INSERT INTO oauth_tokens (token_hash, kind, client_id, scope, expires_at) VALUES (?, ?, ?, ?, ?)',
+    );
+    for (let i = 0; i < 200; i++) {
+      const cid = `active_${i}`;
+      insClient.run(cid, 'Active', JSON.stringify(['https://example.com/cb']), i + 1);
+      insTok.run(sha256Hex(`tok_${i}`), 'access', cid, 'mcp', future);
+    }
+    const tooManyRes = await runOAuth(dbFull, {
+      method: 'POST',
+      path: '/register',
+      remoteAddress: '10.1.0.100',
+      body: JSON.stringify({ redirect_uris: ['https://example.com/cb'] }),
+    });
+    expect(tooManyRes.res.statusCode).toBe(429);
+    expect(tooManyRes.res.json<{ error: string }>().error).toBe('too_many_clients');
+    dbFull.close();
   });
 
   it('covers GET/POST /authorize, PKCE, token exchange, refresh, revoke, and error paths', async () => {
@@ -349,6 +420,7 @@ describe('server/oauth.ts routes', () => {
       `?response_type=code&client_id=${pubId}&redirect_uri=ftp://bad`,
       `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=plain&code_challenge=${challenge}`,
       `?response_type=code&client_id=unknown&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}`,
+      `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&resource=${encodeURIComponent('https://evil.example/mcp')}&code_challenge_method=S256&code_challenge=${challenge}`,
       `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent('https://other.example/cb')}&code_challenge_method=S256&code_challenge=${challenge}`,
     ]) {
       const res = await runOAuth(db, {
@@ -371,10 +443,10 @@ describe('server/oauth.ts routes', () => {
     });
     expect(brokenClientRes.res.statusCode).toBe(400);
 
-    // Valid GET /authorize with empty scope (defaults to 'mcp') & HTML escaping
+    // Valid GET /authorize with empty scope (defaults to 'mcp'), RFC 8707 resource, & HTML escaping
     const okGet = await runOAuth(db, {
       method: 'GET',
-      path: `/authorize?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&scope=&state=st1`,
+      path: `/authorize?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&scope=&state=st1&resource=${encodeURIComponent('https://3d.hara.center/mcp')}`,
       remoteAddress: '10.2.0.4',
     });
     expect(okGet.res.statusCode).toBe(200);
@@ -562,7 +634,21 @@ describe('server/oauth.ts routes', () => {
     });
     expect(tokWrongSecret.res.statusCode).toBe(401);
 
-    // authorization_code: missing fields -> 400
+    // Invalid RFC 8707 resource on /token -> 400 invalid_target
+    const tokBadResource = await runOAuth(db, {
+      method: 'POST',
+      path: '/token',
+      remoteAddress: '10.2.0.8',
+      body: new URLSearchParams({
+        client_id: pubId,
+        grant_type: 'authorization_code',
+        resource: 'https://evil.example/mcp',
+      }).toString(),
+    });
+    expect(tokBadResource.res.statusCode).toBe(400);
+    expect(tokBadResource.res.json<{ error: string }>().error).toBe('invalid_target');
+
+    // authorization_code: missing fields (with valid base URL resource) -> 400
     const tokMissingFields = await runOAuth(db, {
       method: 'POST',
       path: '/token',
@@ -570,6 +656,7 @@ describe('server/oauth.ts routes', () => {
       body: new URLSearchParams({
         client_id: pubId,
         grant_type: 'authorization_code',
+        resource: 'https://3d.hara.center',
       }).toString(),
     });
     expect(tokMissingFields.res.statusCode).toBe(400);
