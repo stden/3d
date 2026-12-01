@@ -18,6 +18,42 @@ export interface OAuthConfig {
   masterToken: string;
 }
 
+export const MCP_CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers':
+    'Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID',
+  'Access-Control-Expose-Headers': 'WWW-Authenticate, Mcp-Session-Id, MCP-Protocol-Version',
+};
+
+const ALLOWED_NATIVE_SCHEMES = new Set([
+  'claude:',
+  'cursor:',
+  'vscode:',
+  'vscode-insiders:',
+  'windsurf:',
+]);
+
+const PROTECTED_RESOURCE_PATHS = new Set([
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/mcp',
+]);
+
+const AUTH_SERVER_METADATA_PATHS = new Set([
+  '/.well-known/oauth-authorization-server',
+  '/.well-known/oauth-authorization-server/mcp',
+  '/.well-known/openid-configuration',
+  '/.well-known/openid-configuration/mcp',
+]);
+
+const CORS_PREFLIGHT_PATHS = new Set([
+  ...PROTECTED_RESOURCE_PATHS,
+  ...AUTH_SERVER_METADATA_PATHS,
+  '/register',
+  '/token',
+  '/revoke',
+]);
+
 export function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
@@ -123,6 +159,7 @@ export function sendJson(
 ): void {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
+    ...MCP_CORS_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     Pragma: 'no-cache',
@@ -162,7 +199,22 @@ function isAllowedRedirectUri(raw: string): boolean {
   if (parsed.protocol === 'http:') {
     return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
   }
-  return false;
+  return ALLOWED_NATIVE_SCHEMES.has(parsed.protocol);
+}
+
+function isAllowedResource(raw: string, publicUrl: string): boolean {
+  if (!raw) return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return false;
+  }
+  const pubOrigin = new URL(publicUrl).origin;
+  return (
+    parsed.origin === pubOrigin &&
+    (parsed.pathname === '/' || parsed.pathname === '/mcp' || parsed.pathname.startsWith('/mcp/'))
+  );
 }
 
 function parseFormOrJson(raw: string, contentType: string): Record<string, string> {
@@ -232,7 +284,7 @@ export function sendUnauthorizedMcp(res: ServerResponse, publicUrl: string): voi
     401,
     { error: 'unauthorized', error_description: 'Требуется Bearer-токен или авторизация OAuth' },
     {
-      'WWW-Authenticate': `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp"`,
+      'WWW-Authenticate': `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp", scope="mcp"`,
     },
   );
 }
@@ -245,6 +297,7 @@ interface AuthorizeParams {
   code_challenge_method: string;
   state: string;
   scope: string;
+  resource: string;
 }
 
 interface VerifiedClient {
@@ -256,6 +309,7 @@ interface VerifiedClient {
 function verifyAuthorizeParams(
   db: DatabaseSync,
   params: AuthorizeParams,
+  publicUrl: string,
 ): { ok: true; client: VerifiedClient } | { ok: false; status: number; code: string; message: string } {
   if (params.response_type !== 'code') {
     return { ok: false, status: 400, code: 'unsupported_response_type', message: 'Поддерживается только response_type=code' };
@@ -268,6 +322,9 @@ function verifyAuthorizeParams(
   }
   if (params.code_challenge_method !== 'S256' || !params.code_challenge || params.code_challenge.length < 43) {
     return { ok: false, status: 400, code: 'invalid_request', message: 'Требуется PKCE code_challenge_method=S256' };
+  }
+  if (!isAllowedResource(params.resource, publicUrl)) {
+    return { ok: false, status: 400, code: 'invalid_target', message: 'Недопустимый параметр resource' };
   }
 
   const row = db
@@ -401,8 +458,8 @@ function renderConsentHtml(
 <body>
   <main class="card">
     <span class="badge">3d.hara.center • MCP OAuth 2.1</span>
-    <h1>Подключить «Кристалл Жизни» к ИИ-ассистенту</h1>
-    <p>Клиент запрашивает доступ к чтению и редактированию мира игры (название, биомы, персонажи, легенды, Орден Теней).</p>
+    <h1>Подключить «Кристалл Жизни» к ИИ-клиенту</h1>
+    <p>ChatGPT, Claude, Grok или другой MCP-клиент запрашивает доступ к чтению и редактированию мира игры (название, биомы, персонажи, легенды, Орден Теней).</p>
     <div class="client-box">
       <div>Клиент: <strong>${escapeHtml(client.client_name)}</strong></div>
       <div>Права: <code>${escapeHtml(client.scope)}</code></div>
@@ -416,11 +473,12 @@ function renderConsentHtml(
       <input type="hidden" name="code_challenge_method" value="${escapeHtml(params.code_challenge_method)}">
       <input type="hidden" name="state" value="${escapeHtml(params.state)}">
       <input type="hidden" name="scope" value="${escapeHtml(client.scope)}">
+      <input type="hidden" name="resource" value="${escapeHtml(params.resource)}">
       <label for="token">Ключ доступа владельца (MCP_ACCESS_TOKEN)</label>
       <input id="token" name="token" type="password" required autocomplete="current-password" placeholder="Вставьте ключ администратора">
       <button type="submit">Разрешить доступ</button>
     </form>
-    <p class="hint">После подтверждения браузер вернётся в ChatGPT или ваш MCP-клиент.</p>
+    <p class="hint">После подтверждения браузер вернётся в ChatGPT, Claude, Grok или ваш MCP-клиент.</p>
   </main>
 </body>
 </html>`;
@@ -442,11 +500,13 @@ export async function handleOAuthRoute(
   const method = (req.method ?? 'GET').toUpperCase();
   const path = url.pathname;
 
-  if (
-    method === 'GET' &&
-    (path === '/.well-known/oauth-protected-resource' ||
-      path === '/.well-known/oauth-protected-resource/mcp')
-  ) {
+  if (method === 'OPTIONS' && CORS_PREFLIGHT_PATHS.has(path)) {
+    res.writeHead(204, MCP_CORS_HEADERS);
+    res.end();
+    return true;
+  }
+
+  if (method === 'GET' && PROTECTED_RESOURCE_PATHS.has(path)) {
     sendJson(res, 200, {
       resource: `${cfg.publicUrl}/mcp`,
       authorization_servers: [cfg.publicUrl],
@@ -457,7 +517,7 @@ export async function handleOAuthRoute(
     return true;
   }
 
-  if (method === 'GET' && path === '/.well-known/oauth-authorization-server') {
+  if (method === 'GET' && AUTH_SERVER_METADATA_PATHS.has(path)) {
     sendJson(res, 200, {
       issuer: cfg.publicUrl,
       authorization_endpoint: `${cfg.publicUrl}/authorize`,
@@ -581,8 +641,9 @@ export async function handleOAuthRoute(
       code_challenge_method: url.searchParams.get('code_challenge_method') ?? '',
       state: url.searchParams.get('state') ?? '',
       scope: url.searchParams.get('scope') ?? 'mcp',
+      resource: url.searchParams.get('resource') ?? '',
     };
-    const verified = verifyAuthorizeParams(db, params);
+    const verified = verifyAuthorizeParams(db, params, cfg.publicUrl);
     if (!verified.ok) {
       oauthError(res, verified.status, verified.code, verified.message);
       return true;
@@ -613,8 +674,9 @@ export async function handleOAuthRoute(
       code_challenge_method: form.get('code_challenge_method') ?? '',
       state: form.get('state') ?? '',
       scope: form.get('scope') ?? 'mcp',
+      resource: form.get('resource') ?? '',
     };
-    const verified = verifyAuthorizeParams(db, params);
+    const verified = verifyAuthorizeParams(db, params, cfg.publicUrl);
     if (!verified.ok) {
       oauthError(res, verified.status, verified.code, verified.message);
       return true;
@@ -681,6 +743,10 @@ export async function handleOAuthRoute(
     const clientId = fields.client_id || basic?.clientId || '';
     const clientSecret = fields.client_secret || basic?.clientSecret || '';
     const grantType = fields.grant_type || '';
+    if (!isAllowedResource(fields.resource ?? '', cfg.publicUrl)) {
+      oauthError(res, 400, 'invalid_target', 'Недопустимый параметр resource');
+      return true;
+    }
 
     if (!clientId) {
       oauthError(res, 400, 'invalid_client', 'Отсутствует client_id');

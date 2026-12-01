@@ -53,7 +53,7 @@ test.describe('MCP -> Live 3D Site Synchronization', () => {
 
       await page.goto('/');
       await page.getByRole('button', { name: 'Кодекс и MCP (Tab)' }).click();
-      await page.getByRole('tab', { name: 'ChatGPT MCP' }).click();
+      await page.getByRole('tab', { name: 'MCP: ChatGPT, Claude, Grok' }).click();
       await page.getByRole('button', { name: 'Обновить из MCP' }).click();
 
       await expect(page.locator('#mcp-counts')).toHaveText('5 миров • 6 персонажей • 9 записей лора');

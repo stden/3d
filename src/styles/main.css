@@ -690,6 +690,82 @@ progress::-webkit-progress-bar {
   color: var(--emerald);
 }
 
+.mcp-endpoint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-compact {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+}
+
+.mcp-clients-wrap {
+  margin: 14px 0;
+}
+
+.mcp-client-pills {
+  margin-bottom: 10px;
+}
+
+.mcp-client-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(10, 8, 6, 0.72);
+  border: 1px solid rgba(214, 165, 92, 0.24);
+}
+
+.mcp-client-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+}
+
+.mcp-client-head span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.mcp-client-steps {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 0.83rem;
+  color: var(--parchment);
+  line-height: 1.45;
+}
+
+.mcp-snippet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mcp-snippet {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(6, 9, 14, 0.9);
+  border: 1px solid rgba(70, 240, 200, 0.2);
+  overflow-x: auto;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  user-select: text;
+}
+
+.mcp-snippet code {
+  color: var(--emerald);
+  white-space: pre;
+}
+
 .mcp-actions-row {
   display: flex;
   flex-wrap: wrap;

@@ -12,7 +12,7 @@ import {
   listLore,
   nowIso,
 } from './db.js';
-import { readBodyText, sendJson } from './oauth.js';
+import { MCP_CORS_HEADERS, readBodyText, sendJson } from './oauth.js';
 
 function textJson(data: unknown) {
   return {
@@ -538,6 +538,10 @@ export async function handleMcpRequest(
   } catch {
     sendJson(res, 400, { jsonrpc: '2.0', error: { code: -32700, message: 'Parse error: invalid JSON' }, id: null });
     return;
+  }
+
+  for (const [k, v] of Object.entries(MCP_CORS_HEADERS)) {
+    res.setHeader(k, v);
   }
 
   const server = createCrystalMcpServer(db);

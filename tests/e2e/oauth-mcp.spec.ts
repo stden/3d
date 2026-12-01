@@ -64,6 +64,23 @@ test.describe('OAuth 2.1 + ChatGPT Remote MCP', () => {
     expect(asm.registration_endpoint).toContain('/register');
     expect(asm.code_challenge_methods_supported).toContain('S256');
 
+    const oidcRes = await request.get('/.well-known/openid-configuration');
+    expect(oidcRes.status()).toBe(200);
+    expect((await oidcRes.json()).token_endpoint).toContain('/token');
+
+    const corsRes = await request.fetch('/mcp', { method: 'OPTIONS' });
+    expect(corsRes.status()).toBe(204);
+    expect(corsRes.headers()['access-control-allow-origin']).toBe('*');
+
+    // Desktop scheme DCR support for Cursor / Claude Desktop / VS Code
+    const desktopReg = await request.post('/register', {
+      data: {
+        client_name: 'Cursor E2E',
+        redirect_uris: ['cursor://anysphere.cursor-retrieval/oauth/callback'],
+      },
+    });
+    expect(desktopReg.status()).toBe(201);
+
     const unauth = await request.post('/mcp', {
       data: { jsonrpc: '2.0', id: 1, method: 'initialize' },
     });

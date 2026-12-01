@@ -224,6 +224,32 @@ describe('src/main.ts', () => {
     await vi.runAllTimersAsync();
     expect(engineSpy.syncWorldData).toHaveBeenCalledTimes(2);
 
+    // Switch MCP client pills (ChatGPT -> Claude -> Grok) & test clipboard copy (ok, rejected, unavailable)
+    const mcpPills = Array.from(document.querySelectorAll<HTMLButtonElement>('#mcp-client-pills .title-pill'));
+    expect(mcpPills.length).toBeGreaterThanOrEqual(6);
+    mcpPills[1].click(); // Claude
+    expect(document.getElementById('mcp-client-title')?.textContent).toContain('Claude');
+    expect(document.getElementById('mcp-client-snippet')?.textContent).toContain('mcp-remote');
+    mcpPills[2].click(); // Grok
+    expect(document.getElementById('mcp-client-title')?.textContent).toContain('Grok');
+
+    const writeTextOk = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: writeTextOk } });
+    document.getElementById('btn-copy-mcp-url')?.click();
+    await vi.runAllTimersAsync();
+    expect(writeTextOk).toHaveBeenCalledWith('https://3d.hara.center/mcp');
+    expect(document.getElementById('toast-title')?.textContent).toBe('Скопировано');
+
+    const writeTextErr = vi.fn().mockRejectedValue(new Error('Clipboard blocked'));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: writeTextErr } });
+    document.getElementById('btn-copy-mcp-config')?.click();
+    await vi.runAllTimersAsync();
+    expect(document.getElementById('toast-title')?.textContent).toContain('Скопируйте');
+
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
+    document.getElementById('btn-copy-mcp-url')?.click();
+    expect(document.getElementById('toast-message')?.textContent).toContain('Буфер обмена недоступен');
+
     document.getElementById('btn-reset-progress')?.click();
     expect(engineSpy.resetProgress).toHaveBeenCalledTimes(2);
 

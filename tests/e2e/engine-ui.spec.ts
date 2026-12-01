@@ -62,15 +62,20 @@ test.describe('3D Engine, Oak-Brass HUD, Controls & Codex', () => {
     await page.getByRole('button', { name: 'Кодекс и MCP (Tab)' }).click();
     await expect(page.locator('#codex-modal')).toBeVisible();
 
-    // Switch working title & verify persistence after reload
+    await expect(page.getByRole('button', { name: 'Сердце Мира' })).toBeVisible();
     await page.getByRole('button', { name: 'Сердце Мира' }).click();
     await expect(page.locator('#hud-game-title')).toHaveText('Сердце Мира');
     await expect(page.locator('#codex-heading')).toHaveText('Кодекс «Сердце Мира»');
 
-    // Verify ChatGPT MCP tab
-    await page.getByRole('tab', { name: 'ChatGPT MCP' }).click();
+    // Verify Multi-Client MCP tab (ChatGPT, Claude, Grok, etc.)
+    await page.getByRole('tab', { name: 'MCP: ChatGPT, Claude, Grok' }).click();
     await expect(page.locator('#mcp-sync-status')).toHaveText('Актуально (онлайн)');
     await expect(page.locator('#mcp-counts')).toHaveText('5 миров • 5 персонажей • 8 записей лора');
+    await expect(page.locator('#mcp-client-title')).toContainText('ChatGPT');
+    await page.locator('#mcp-client-pills').getByRole('button', { name: 'Claude', exact: true }).click();
+    await expect(page.locator('#mcp-client-snippet')).toContainText('mcp-remote');
+    await page.locator('#mcp-client-pills').getByRole('button', { name: 'Grok', exact: true }).click();
+    await expect(page.locator('#mcp-client-snippet')).toContainText('crystal_of_life_3d');
 
     // Reload and verify title persisted in localStorage
     await page.reload();
@@ -91,7 +96,7 @@ test.describe('3D Engine, Oak-Brass HUD, Controls & Codex', () => {
 
     // Reset progress returns to Temple
     await page.getByRole('button', { name: 'Кодекс и MCP (Tab)' }).click();
-    await page.getByRole('tab', { name: 'ChatGPT MCP' }).click();
+    await page.getByRole('tab', { name: 'MCP: ChatGPT, Claude, Grok' }).click();
     await page.getByRole('button', { name: 'Сбросить прогресс осколков' }).click();
     await expect(page.locator('#hud-biome-name')).toHaveText('Древний Храм и Увядающий Край');
 

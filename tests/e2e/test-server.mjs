@@ -35,8 +35,11 @@ const MCP_PATHS = new Set([
   '/register',
   '/revoke',
   '/.well-known/oauth-authorization-server',
+  '/.well-known/oauth-authorization-server/mcp',
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-protected-resource/mcp',
+  '/.well-known/openid-configuration',
+  '/.well-known/openid-configuration/mcp',
 ]);
 
 function isMcpRoute(pathname) {

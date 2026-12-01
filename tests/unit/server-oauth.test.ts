@@ -176,11 +176,24 @@ describe('server/oauth.ts helpers', () => {
 });
 
 describe('server/oauth.ts routes', () => {
-  it('handles discovery metadata, unmatched paths, and method fallback', async () => {
+  it('handles discovery metadata, OIDC fallback, CORS preflight, unmatched paths, and method fallback', async () => {
     const db = createDb();
 
     const miss = await runOAuth(db, { path: '/unknown' }); // omitted method -> GET
     expect(miss.handled).toBe(false);
+
+    for (const preflightPath of [
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/openid-configuration',
+      '/register',
+      '/token',
+      '/revoke',
+    ]) {
+      const opt = await runOAuth(db, { method: 'OPTIONS', path: preflightPath });
+      expect(opt.handled).toBe(true);
+      expect(opt.res.statusCode).toBe(204);
+      expect(opt.res.getHeader('access-control-allow-origin')).toBe('*');
+    }
 
     const pr1 = await runOAuth(db, {
       method: 'GET',
@@ -188,6 +201,7 @@ describe('server/oauth.ts routes', () => {
     });
     expect(pr1.handled).toBe(true);
     expect(pr1.res.json<{ resource: string }>().resource).toBe('https://3d.hara.center/mcp');
+    expect(pr1.res.getHeader('access-control-allow-origin')).toBe('*');
 
     const pr2 = await runOAuth(db, {
       method: 'GET',
@@ -195,12 +209,37 @@ describe('server/oauth.ts routes', () => {
     });
     expect(pr2.res.statusCode).toBe(200);
 
-    const authMeta = await runOAuth(db, {
-      method: 'GET',
-      path: '/.well-known/oauth-authorization-server',
+    for (const asmPath of [
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/oauth-authorization-server/mcp',
+      '/.well-known/openid-configuration',
+      '/.well-known/openid-configuration/mcp',
+    ]) {
+      const authMeta = await runOAuth(db, {
+        method: 'GET',
+        path: asmPath,
+      });
+      expect(authMeta.res.statusCode).toBe(200);
+      expect(authMeta.res.json<{ issuer: string }>().issuer).toBe('https://3d.hara.center');
+    }
+
+    // Native desktop schemes (Claude, Cursor, VS Code, Windsurf) accepted; non-allowlisted rejected
+    const nativeReg = await runOAuth(db, {
+      method: 'POST',
+      path: '/register',
+      remoteAddress: '10.1.0.98',
+      body: JSON.stringify({
+        client_name: 'Desktop Clients',
+        redirect_uris: [
+          'claude://oauth/callback',
+          'cursor://anysphere.cursor-retrieval/oauth/callback',
+          'vscode://ms.vscode/auth',
+          'vscode-insiders://ms.vscode/auth',
+          'windsurf://auth/callback',
+        ],
+      }),
     });
-    expect(authMeta.res.statusCode).toBe(200);
-    expect(authMeta.res.json<{ issuer: string }>().issuer).toBe('https://3d.hara.center');
+    expect(nativeReg.res.statusCode).toBe(201);
 
     db.close();
   });
@@ -289,7 +328,34 @@ describe('server/oauth.ts routes', () => {
       }),
     });
     expect(privReg.res.statusCode).toBe(201);
-    expect(privReg.res.json<{ client_secret?: string }>().client_secret).toBeTruthy();
+    const privData = privReg.res.json<{ client_secret?: string }>();
+    expect(privData.client_secret).toBeTruthy();
+
+    // When all >= MAX_DCR_CLIENTS have active tokens, pruning deletes 0 -> 429 too_many_clients
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const allClients = db.prepare('SELECT client_id FROM oauth_clients').all() as Array<{ client_id: string }>;
+    const insTok = db.prepare(
+      'INSERT INTO oauth_tokens (token_hash, kind, client_id, scope, expires_at) VALUES (?, ?, ?, ?, ?)',
+    );
+    const insMissing = db.prepare(
+      'INSERT INTO oauth_clients (client_id, client_secret_hash, client_name, redirect_uris_json, token_endpoint_auth_method, created_at) VALUES (?, NULL, ?, ?, ?, ?)',
+    );
+    for (let i = allClients.length; i < 200; i++) {
+      const cid = `active_${i}`;
+      insMissing.run(cid, 'Active', JSON.stringify(['https://example.com/cb']), 'none', 1000 + i);
+      insTok.run(sha256Hex(`tok_${cid}`), 'access', cid, 'mcp', futureExp);
+    }
+    for (const c of allClients) {
+      insTok.run(sha256Hex(`tok_${c.client_id}`), 'access', c.client_id, 'mcp', futureExp);
+    }
+    const cappedReg = await runOAuth(db, {
+      method: 'POST',
+      path: '/register',
+      remoteAddress: '10.1.0.7',
+      body: JSON.stringify({ redirect_uris: ['https://example.com/cb'] }),
+    });
+    expect(cappedReg.res.statusCode).toBe(429);
+    expect(cappedReg.res.json<{ error: string }>().error).toBe('too_many_clients');
 
     // /register rate limit (>20 requests from same IP)
     for (let i = 0; i < 20; i++) {
@@ -348,6 +414,9 @@ describe('server/oauth.ts routes', () => {
       `?response_type=code`,
       `?response_type=code&client_id=${pubId}&redirect_uri=ftp://bad`,
       `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=plain&code_challenge=${challenge}`,
+      `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&resource=not-a-url`,
+      `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&resource=${encodeURIComponent('https://evil.example/mcp')}`,
+      `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&resource=${encodeURIComponent('https://3d.hara.center/other')}`,
       `?response_type=code&client_id=unknown&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}`,
       `?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent('https://other.example/cb')}&code_challenge_method=S256&code_challenge=${challenge}`,
     ]) {
@@ -371,14 +440,16 @@ describe('server/oauth.ts routes', () => {
     });
     expect(brokenClientRes.res.statusCode).toBe(400);
 
-    // Valid GET /authorize with empty scope (defaults to 'mcp') & HTML escaping
-    const okGet = await runOAuth(db, {
-      method: 'GET',
-      path: `/authorize?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&scope=&state=st1`,
-      remoteAddress: '10.2.0.4',
-    });
-    expect(okGet.res.statusCode).toBe(200);
-    expect(okGet.res.body).toContain('&lt;One&gt; &amp; &quot;Two&quot; &#39;Three&#39;');
+    // Valid GET /authorize with empty scope (defaults to 'mcp'), RFC 8707 resource, & HTML escaping
+    for (const resParam of ['https://3d.hara.center/', 'https://3d.hara.center/mcp', 'https://3d.hara.center/mcp/sse']) {
+      const okResGet = await runOAuth(db, {
+        method: 'GET',
+        path: `/authorize?response_type=code&client_id=${pubId}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&scope=&state=st1&resource=${encodeURIComponent(resParam)}`,
+        remoteAddress: '10.2.0.4',
+      });
+      expect(okResGet.res.statusCode).toBe(200);
+      expect(okResGet.res.body).toContain('&lt;One&gt; &amp; &quot;Two&quot; &#39;Three&#39;');
+    }
 
     // GET /authorize rate limit (>60)
     for (let i = 0; i < 60; i++) {
@@ -540,6 +611,20 @@ describe('server/oauth.ts routes', () => {
       });
       expect(r.res.statusCode).toBe(400);
     }
+
+    // RFC 8707 invalid resource on /token -> 400 invalid_target
+    const tokBadResource = await runOAuth(db, {
+      method: 'POST',
+      path: '/token',
+      remoteAddress: '10.2.0.8',
+      body: new URLSearchParams({
+        client_id: pubId,
+        grant_type: 'authorization_code',
+        resource: 'https://evil.example/mcp',
+      }).toString(),
+    });
+    expect(tokBadResource.res.statusCode).toBe(400);
+    expect(tokBadResource.res.json<{ error: string }>().error).toBe('invalid_target');
 
     // Unknown client -> 401
     const tokUnknownClient = await runOAuth(db, {

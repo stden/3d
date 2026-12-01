@@ -4,6 +4,7 @@ import { handleMcpRequest } from './mcp.js';
 import {
   handleOAuthRoute,
   isAuthorizedBearer,
+  MCP_CORS_HEADERS,
   sendJson,
   sendUnauthorizedMcp,
 } from './oauth.js';
@@ -32,6 +33,8 @@ const httpServer = createServer(async (req, res) => {
         status: 'ok',
         service: 'crystal3d-mcp',
         mcp_endpoint: `${PUBLIC_URL}/mcp`,
+        oauth_metadata: `${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp`,
+        supported_clients: ['chatgpt', 'claude', 'grok', 'claude-code', 'cursor', 'vscode'],
       });
       return;
     }
@@ -49,7 +52,7 @@ const httpServer = createServer(async (req, res) => {
 
     if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) {
       if (method === 'OPTIONS') {
-        res.writeHead(204);
+        res.writeHead(204, MCP_CORS_HEADERS);
         res.end();
         return;
       }

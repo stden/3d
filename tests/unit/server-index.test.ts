@@ -94,6 +94,7 @@ describe('server/index.ts', () => {
       handleMcpRequest: handleMcpRequestSpy,
     }));
     vi.doMock('../../server/oauth.js', () => ({
+      MCP_CORS_HEADERS: { 'Access-Control-Allow-Origin': '*' },
       handleOAuthRoute: handleOAuthRouteSpy,
       isAuthorizedBearer: isAuthorizedBearerSpy,
       sendJson: sendJsonSpy,
@@ -119,7 +120,9 @@ describe('server/index.ts', () => {
       const h1 = createMockReqRes({ method: 'GET', url: '/api/health' });
       await requestHandler(h1.req, h1.res);
       expect(h1.res.statusCode).toBe(200);
-      expect(h1.res.json<{ service: string }>().service).toBe('crystal3d-mcp');
+      const h1Json = h1.res.json<{ service: string; supported_clients: string[] }>();
+      expect(h1Json.service).toBe('crystal3d-mcp');
+      expect(h1Json.supported_clients).toEqual(expect.arrayContaining(['chatgpt', 'claude', 'grok']));
 
       const h2 = createMockReqRes({ method: 'GET', url: '/health' });
       await requestHandler(h2.req, h2.res);
@@ -141,10 +144,11 @@ describe('server/index.ts', () => {
       await requestHandler(oaCtx.req, oaCtx.res);
       expect(oaCtx.res.body).toBe('');
 
-      // /mcp OPTIONS -> 204
+      // /mcp OPTIONS -> 204 + CORS
       const optCtx = createMockReqRes({ method: 'OPTIONS', url: '/mcp' });
       await requestHandler(optCtx.req, optCtx.res);
       expect(optCtx.res.statusCode).toBe(204);
+      expect(optCtx.res.getHeader('access-control-allow-origin')).toBe('*');
 
       // /mcp unauthorized -> 401
       isAuthorizedBearerSpy.mockReturnValueOnce(false);
@@ -208,6 +212,7 @@ describe('server/index.ts', () => {
     }));
     vi.doMock('../../server/mcp.js', () => ({ handleMcpRequest: vi.fn() }));
     vi.doMock('../../server/oauth.js', () => ({
+      MCP_CORS_HEADERS: { 'Access-Control-Allow-Origin': '*' },
       handleOAuthRoute: vi.fn(async () => false),
       isAuthorizedBearer: vi.fn(() => false),
       sendJson: vi.fn(),

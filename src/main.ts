@@ -6,6 +6,7 @@ import '@fontsource/manrope/700.css';
 import './styles/main.css';
 
 import { DEFAULT_WORLD, type WorldSnapshot } from './data/lore';
+import { MCP_CLIENT_GUIDES, MCP_ENDPOINT_URL, type McpClientId } from './data/mcpClients';
 import { CrystalGameEngine, renderMinimap } from './engine/gameEngine';
 import type { EngineHudState, SavedProgress } from './engine/types';
 
@@ -69,6 +70,7 @@ class CrystalEngineApp {
   private engine: CrystalGameEngine;
   private codexOpen = false;
   private activeTab: 'legend' | 'worlds' | 'shadows' | 'mcp' = 'legend';
+  private activeMcpClient: McpClientId = 'chatgpt';
   private toastTimer: number | null = null;
   private damageTimer: number | null = null;
 
@@ -116,6 +118,12 @@ class CrystalEngineApp {
   private charactersCards = document.getElementById('characters-cards') as HTMLElement;
   private mcpSyncStatus = document.getElementById('mcp-sync-status') as HTMLElement;
   private mcpCounts = document.getElementById('mcp-counts') as HTMLElement;
+  private mcpClientPills = document.getElementById('mcp-client-pills') as HTMLElement;
+  private mcpClientTitle = document.getElementById('mcp-client-title') as HTMLElement;
+  private mcpClientAuth = document.getElementById('mcp-client-auth') as HTMLElement;
+  private mcpClientSteps = document.getElementById('mcp-client-steps') as HTMLElement;
+  private mcpClientSnippetTitle = document.getElementById('mcp-client-snippet-title') as HTMLElement;
+  private mcpClientSnippet = document.getElementById('mcp-client-snippet') as HTMLElement;
   private victoryModal = document.getElementById('victory-modal') as HTMLElement;
 
   constructor() {
@@ -169,6 +177,15 @@ class CrystalEngineApp {
 
     document.getElementById('btn-sync-mcp')?.addEventListener('click', () => {
       void this.syncFromServer(true);
+    });
+
+    document.getElementById('btn-copy-mcp-url')?.addEventListener('click', () => {
+      void this.copyText(MCP_ENDPOINT_URL, 'URL MCP-сервера');
+    });
+
+    document.getElementById('btn-copy-mcp-config')?.addEventListener('click', () => {
+      const guide = MCP_CLIENT_GUIDES.find((g) => g.id === this.activeMcpClient)!;
+      void this.copyText(guide.snippet, `конфиг ${guide.label}`);
     });
 
     document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
@@ -307,7 +324,7 @@ class CrystalEngineApp {
         this.renderCodex();
         this.mcpSyncStatus.textContent = 'Актуально (онлайн)';
         if (notifyUser) {
-          this.showToast('Мир синхронизирован', 'Данные загружены из базы ChatGPT MCP.');
+          this.showToast('Мир синхронизирован', 'Данные загружены из общей базы MCP.');
         }
       }
     } catch {
@@ -388,6 +405,46 @@ class CrystalEngineApp {
       card.appendChild(createEl('p', '', c.description));
       this.charactersCards.appendChild(card);
     });
+
+    this.renderMcpClients();
+  }
+
+  private renderMcpClients(): void {
+    const activeGuide = MCP_CLIENT_GUIDES.find((g) => g.id === this.activeMcpClient)!;
+
+    clearEl(this.mcpClientPills);
+    MCP_CLIENT_GUIDES.forEach((guide) => {
+      const btn = createEl('button', 'title-pill', guide.label);
+      btn.type = 'button';
+      if (guide.id === activeGuide.id) btn.classList.add('is-active');
+      btn.addEventListener('click', () => {
+        this.activeMcpClient = guide.id;
+        this.renderMcpClients();
+      });
+      this.mcpClientPills.appendChild(btn);
+    });
+
+    this.mcpClientTitle.textContent = `${activeGuide.label} — ${activeGuide.badge}`;
+    this.mcpClientAuth.textContent = `Аутентификация: ${activeGuide.authMode}`;
+    clearEl(this.mcpClientSteps);
+    activeGuide.steps.forEach((step) => {
+      this.mcpClientSteps.appendChild(createEl('li', '', step));
+    });
+    this.mcpClientSnippetTitle.textContent = activeGuide.snippetTitle;
+    this.mcpClientSnippet.textContent = activeGuide.snippet;
+  }
+
+  private async copyText(text: string, label: string): Promise<void> {
+    if (!navigator.clipboard) {
+      this.showToast(`Скопируйте ${label}`, 'Буфер обмена недоступен в этом браузере.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this.showToast('Скопировано', `${label} скопирован в буфер обмена.`);
+    } catch {
+      this.showToast(`Скопируйте ${label}`, 'Не удалось записать в буфер обмена.');
+    }
   }
 
   private flashDamage(): void {

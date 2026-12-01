@@ -208,7 +208,7 @@
         <button type="button" data-tab="legend" class="codex-tab is-active" role="tab" aria-selected="true">Легенда</button>
         <button type="button" data-tab="worlds" class="codex-tab" role="tab" aria-selected="false">Миры и Порталы</button>
         <button type="button" data-tab="shadows" class="codex-tab" role="tab" aria-selected="false">Персонажи и Орден Теней</button>
-        <button type="button" data-tab="mcp" class="codex-tab" role="tab" aria-selected="false">ChatGPT MCP</button>
+        <button type="button" data-tab="mcp" class="codex-tab" role="tab" aria-selected="false">MCP: ChatGPT, Claude, Grok</button>
       </nav>
 
       <div class="codex-content">
@@ -244,19 +244,40 @@
           <div id="characters-cards" class="codex-grid"></div>
         </section>
 
-        <!-- TAB: CHATGPT MCP -->
+        <!-- TAB: MCP MULTI-CLIENT -->
         <section id="tab-mcp" class="codex-pane" hidden>
           <div class="parchment-block">
-            <h3>Живая связь с ChatGPT MCP</h3>
+            <h3>Подключение MCP: ChatGPT, Claude, Grok и др.</h3>
             <p>
-              Все миры, персонажи, названия, квесты и записи лора синхронизируются с сервером по OAuth 2.1 MCP.
+              Все миры, персонажи, названия, квесты и записи лора синхронизируются с сервером по Streamable HTTP MCP + OAuth 2.1 (PKCE S256, RFC 7591, RFC 8707, OIDC Discovery и CORS).
             </p>
             <div class="mcp-info-grid">
-              <div><span>MCP Endpoint:</span> <code>https://3d.hara.center/mcp</code></div>
+              <div class="mcp-endpoint-row">
+                <span>MCP Endpoint:</span>
+                <code id="mcp-endpoint-code">https://3d.hara.center/mcp</code>
+                <button type="button" id="btn-copy-mcp-url" class="btn-brass btn-compact">Копировать URL</button>
+              </div>
               <div><span>Статус синхронизации:</span> <strong id="mcp-sync-status">Загрузка...</strong></div>
               <div><span>В базе сейчас:</span> <strong id="mcp-counts">—</strong></div>
               <div><span>Аудио движка:</span> <strong>Звук отключён (этап 1)</strong></div>
             </div>
+
+            <div class="mcp-clients-wrap">
+              <div id="mcp-client-pills" class="title-pills mcp-client-pills" role="group" aria-label="Выбор MCP-клиента"></div>
+              <div class="mcp-client-card">
+                <div class="mcp-client-head">
+                  <strong id="mcp-client-title"></strong>
+                  <span id="mcp-client-auth"></span>
+                </div>
+                <ol id="mcp-client-steps" class="mcp-client-steps"></ol>
+                <div class="mcp-snippet-bar">
+                  <span id="mcp-client-snippet-title"></span>
+                  <button type="button" id="btn-copy-mcp-config" class="btn-oak btn-compact">Копировать конфиг</button>
+                </div>
+                <pre class="mcp-snippet"><code id="mcp-client-snippet"></code></pre>
+              </div>
+            </div>
+
             <div class="mcp-actions-row">
               <button type="button" id="btn-sync-mcp" class="btn-brass">Обновить из MCP</button>
               <button type="button" id="btn-reset-progress" class="btn-oak">Сбросить прогресс осколков</button>
