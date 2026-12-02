@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /mcp
+Disallow: /authorize
+Disallow: /token
+Disallow: /register
+Disallow: /revoke
+Disallow: /api/
+
+Host: https://3d.hara.center
+Sitemap: https://3d.hara.center/sitemap.xml

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кристалл Жизни / Сердце Мира — 3D фэнтези-мир (3d.hara.center)</title>
+  <meta name="description" content="Бесплатная 3D-игра в браузере «Кристалл Жизни / Сердце Мира»: исследуйте 5 миров через порталы, собирайте осколки, сражайтесь с Орденом Теней и управляйте миром по MCP из ChatGPT, Claude и Grok.">
+  <meta name="keywords" content="Кристалл Жизни, Сердце Мира, 3D игра в браузере, WebGL RPG, Three.js фэнтези, ChatGPT MCP, Claude MCP, Grok MCP, кооперативная ролевая игра">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="canonical" href="https://3d.hara.center/">
+  <link rel="alternate" hreflang="ru" href="https://3d.hara.center/">
+  <link rel="alternate" hreflang="x-default" href="https://3d.hara.center/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:title" content="Кристалл Жизни / Сердце Мира — 3D фэнтези-мир">
+  <meta property="og:description" content="Соберите 5 осколков Кристалла Жизни в иных мирах, остановите Орден Теней и верните свет родному миру прямо в браузере.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://3d.hara.center/">
+  <meta property="og:site_name" content="3d.hara.center">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:image" content="https://3d.hara.center/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Кристалл Жизни / Сердце Мира — 3D фэнтези-мир на Three.js">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Кристалл Жизни / Сердце Мира — 3D фэнтези-мир">
+  <meta name="twitter:description" content="Исследуйте 5 миров через порталы, сражайтесь с Орденом Теней и соедините осколки Кристалла Жизни.">
+  <meta name="twitter:image" content="https://3d.hara.center/og-cover.png">
+  <meta name="twitter:image:alt" content="Кристалл Жизни / Сердце Мира — 3D фэнтези-мир">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://3d.hara.center/#website",
+          "url": "https://3d.hara.center/",
+          "name": "Кристалл Жизни / Сердце Мира — 3d.hara.center",
+          "inLanguage": "ru"
+        },
+        {
+          "@type": "VideoGame",
+          "@id": "https://3d.hara.center/#game",
+          "name": "Кристалл Жизни / Сердце Мира",
+          "alternateName": "Heart of the World 3D",
+          "url": "https://3d.hara.center/",
+          "image": "https://3d.hara.center/og-cover.png",
+          "description": "Интерактивный 3D-движок кооперативного фэнтези-приключения с порталами в пять миров, заклинаниями и интеграцией MCP для ChatGPT, Claude и Grok.",
+          "genre": ["Fantasy RPG", "3D Adventure", "WebGL"],
+          "gamePlatform": ["Web Browser", "WebGL"],
+          "applicationCategory": "Game",
+          "operatingSystem": "Any",
+          "inLanguage": "ru",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <main>
+  <div id="scene-shell" class="scene-shell">
+    <canvas id="world-canvas" aria-label="3D-мир Кристалла Жизни"></canvas>
+    <div class="webgl-fallback-bg" aria-hidden="true"></div>
+    <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+    <div class="twilight-vignette" aria-hidden="true"></div>
+  </div>
+
+  <!-- DIEGETIC DARK-OAK & BRASS GAME HUD -->
+  <div id="game-hud" class="game-hud">
+    <!-- TOP LEFT: Hero Stats & Active Quest -->
+    <section class="hud-panel hud-top-left" aria-label="Состояние героя и задание">
+      <div class="hud-title-row">
+        <span class="gem-emblem" aria-hidden="true"></span>
+        <div>
+          <strong id="hud-game-title" class="hud-game-title">Кристалл Жизни</strong>
+          <div id="hud-biome-name" class="hud-biome-name">Древний Храм и Увядающий Край</div>
+        </div>
+      </div>
+
+      <div class="bars-stack">
+        <label class="bar-row" for="hp-bar">
+          <span>Здоровье</span>
+          <strong id="hp-text">100 / 100</strong>
+          <progress id="hp-bar" class="bar-hp" value="100" max="100"></progress>
+        </label>
+        <label class="bar-row" for="stamina-bar">
+          <span>Выносливость</span>
+          <strong id="stamina-text">100 / 100</strong>
+          <progress id="stamina-bar" class="bar-stamina" value="100" max="100"></progress>
+        </label>
+      </div>
+
+      <div class="quest-box">
+        <span class="quest-kicker">Текущее задание</span>
+        <strong id="quest-title">Северное святилище</strong>
+        <p id="quest-progress">Изгоните лазутчиков теней</p>
+      </div>
+    </section>
+
+    <!-- TOP CENTER: Boss HP Bar + First-Load Controls Hint -->
+    <div class="hud-top-center">
+      <div id="boss-bar-wrap" class="hud-panel boss-panel" hidden>
+        <div class="boss-head">
+          <strong id="boss-name">Страж Ордена Теней</strong>
+          <span id="boss-hp-text">240 / 240</span>
+        </div>
+        <progress id="boss-bar" class="bar-boss" value="240" max="240"></progress>
+      </div>
+
+      <div id="controls-banner" class="hud-panel controls-banner">
+        <span><strong>WASD</strong> идти</span>
+        <span><strong>Пробел</strong> прыжок</span>
+        <span><strong>ЛКМ / F</strong> искра</span>
+        <span><strong>Q</strong> импульс</span>
+        <span><strong>Shift</strong> рывок</span>
+        <span><strong>E</strong> действие</span>
+        <span><strong>Tab</strong> кодекс</span>
+      </div>
+    </div>
+
+    <!-- TOP RIGHT: Shards, Minimap, Portals & Codex -->
+    <aside class="hud-top-right">
+      <div class="hud-panel right-controls-card">
+        <div class="shards-row">
+          <span class="shard-icon" aria-hidden="true"></span>
+          <span>Осколки: <strong id="shard-count">0 / 5</strong></span>
+          <span id="fps-badge" class="fps-badge">60 FPS</span>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="132" height="132" aria-label="Миникарта локации"></canvas>
+        </div>
+        <div class="right-btn-row">
+          <button type="button" id="btn-open-portals" class="btn-brass">Порталы</button>
+          <button type="button" id="btn-open-codex" class="btn-oak">Кодекс и MCP (Tab)</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- BOTTOM CENTER: Interaction Prompt + Skill Hotbar -->
+    <div class="hud-bottom-center">
+      <div id="interact-prompt" class="hud-panel interact-prompt" hidden></div>
+      <div class="hud-panel skill-bar" role="toolbar" aria-label="Умения и действия">
+        <button type="button" id="skill-spark" class="skill-btn">
+          <kbd>ЛКМ / F</kbd>
+          <span>Искра Света</span>
+        </button>
+        <button type="button" id="skill-pulse" class="skill-btn">
+          <kbd>Q</kbd>
+          <span>Импульс</span>
+        </button>
+        <button type="button" id="skill-dash" class="skill-btn">
+          <kbd>Shift / C</kbd>
+          <span>Рывок</span>
+        </button>
+        <button type="button" id="skill-jump" class="skill-btn">
+          <kbd>Пробел</kbd>
+          <span>Прыжок</span>
+        </button>
+        <button type="button" id="skill-interact" class="skill-btn">
+          <kbd>E</kbd>
+          <span>Действие</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: Silent Mode Badge + Touch D-pad -->
+    <div class="hud-bottom-right">
+      <div class="hud-panel silent-badge" title="Аудиосистема отключена на текущем этапе">
+        Звук: отключён
+      </div>
+      <div class="touch-pad" aria-label="Сенсорное управление">
+        <div class="dpad">
+          <button type="button" data-move="up" class="dpad-btn dpad-up" aria-label="Вперёд">▲</button>
+          <button type="button" data-move="left" class="dpad-btn dpad-left" aria-label="Влево">◀</button>
+          <button type="button" data-move="down" class="dpad-btn dpad-down" aria-label="Назад">▼</button>
+          <button type="button" data-move="right" class="dpad-btn dpad-right" aria-label="Вправо">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST / DIALOGUE PARCHMENT -->
+  <div id="toast-banner" class="hud-panel toast-banner" hidden role="status" aria-live="polite">
+    <strong id="toast-title"></strong>
+    <p id="toast-message"></p>
+  </div>
+
+  <!-- CODEX, WORLDS & CHATGPT MCP OVERLAY (Tab / M) -->
+  <div id="codex-modal" class="codex-modal" hidden role="dialog" aria-modal="true" aria-labelledby="codex-heading">
+    <div class="hud-panel codex-shell">
+      <header class="codex-header">
+        <div>
+          <span class="codex-kicker">Хроники и управление миром</span>
+          <h2 id="codex-heading">Кодекс «Кристалл Жизни»</h2>
+        </div>
+        <button type="button" id="btn-close-codex" class="btn-brass">Вернуться в 3D-мир (Tab)</button>
+      </header>
+
+      <nav class="codex-tabs" role="tablist" aria-label="Разделы кодекса">
+        <button type="button" data-tab="legend" class="codex-tab is-active" role="tab" aria-selected="true">Легенда</button>
+        <button type="button" data-tab="worlds" class="codex-tab" role="tab" aria-selected="false">Миры и Порталы</button>
+        <button type="button" data-tab="shadows" class="codex-tab" role="tab" aria-selected="false">Персонажи и Орден Теней</button>
+        <button type="button" data-tab="mcp" class="codex-tab" role="tab" aria-selected="false">AI MCP</button>
+      </nav>
+
+      <div class="codex-content">
+        <!-- TAB: LEGEND -->
+        <section id="tab-legend" class="codex-pane">
+          <div class="title-switcher">
+            <span>Рабочее название:</span>
+            <div id="title-pills" class="title-pills"></div>
+          </div>
+          <p id="codex-genre" class="codex-meta-tag"></p>
+          <p id="codex-tagline" class="codex-lead"></p>
+          <div class="parchment-block">
+            <h3>Предание о Расколе</h3>
+            <p id="codex-prologue"></p>
+          </div>
+          <div id="legend-cards" class="codex-grid"></div>
+          <div class="parchment-block">
+            <h3>Главная цель</h3>
+            <p id="codex-main-goal"></p>
+          </div>
+        </section>
+
+        <!-- TAB: WORLDS & PORTALS -->
+        <section id="tab-worlds" class="codex-pane" hidden>
+          <div id="worlds-cards" class="codex-grid"></div>
+        </section>
+
+        <!-- TAB: CHARACTERS & ORDER OF SHADOWS -->
+        <section id="tab-shadows" class="codex-pane" hidden>
+          <h3>Орден Теней и тайны катастрофы</h3>
+          <div id="shadows-cards" class="codex-grid"></div>
+          <h3>Ключевые персонажи</h3>
+          <div id="characters-cards" class="codex-grid"></div>
+        </section>
+
+        <!-- TAB: AI MCP CONNECTORS -->
+        <section id="tab-mcp" class="codex-pane" hidden>
+          <div class="parchment-block">
+            <h3>Подключение по MCP (ChatGPT, Claude, Grok и др.)</h3>
+            <p>
+              Все миры, персонажи, названия, квесты и записи лора синхронизируются с сервером по Streamable HTTP MCP с OAuth 2.1 (PKCE S256 + DCR) и Bearer / X-API-Key.
+            </p>
+            <div class="mcp-info-grid">
+              <div class="mcp-endpoint-row">
+                <span>MCP Endpoint:</span>
+                <code>https://3d.hara.center/mcp</code>
+                <button type="button" id="btn-copy-mcp-url" class="btn-mini">Копировать</button>
+              </div>
+              <div><span>Статус синхронизации:</span> <strong id="mcp-sync-status">Загрузка...</strong></div>
+              <div><span>В базе сейчас:</span> <strong id="mcp-counts">—</strong></div>
+              <div><span>Аудио движка:</span> <strong>Звук отключён (этап 1)</strong></div>
+            </div>
+            <div class="mcp-clients-box">
+              <div id="mcp-client-pills" class="mcp-client-pills" role="group" aria-label="Инструкции для MCP-клиентов">
+                <button type="button" data-client="chatgpt" class="mcp-client-pill is-active" aria-pressed="true">ChatGPT</button>
+                <button type="button" data-client="claude" class="mcp-client-pill" aria-pressed="false">Claude</button>
+                <button type="button" data-client="grok" class="mcp-client-pill" aria-pressed="false">Grok (xAI)</button>
+                <button type="button" data-client="ide" class="mcp-client-pill" aria-pressed="false">Cursor / VS Code / CLI</button>
+              </div>
+              <p id="mcp-client-summary" class="mcp-client-summary"></p>
+              <ol id="mcp-client-steps" class="mcp-client-steps"></ol>
+              <div class="mcp-snippet-header">
+                <span>Конфигурация / команда подключения</span>
+                <button type="button" id="btn-copy-mcp-snippet" class="btn-mini">Копировать</button>
+              </div>
+              <pre class="mcp-snippet-pre"><code id="mcp-client-snippet"></code></pre>
+            </div>
+            <div class="mcp-actions-row">
+              <button type="button" id="btn-sync-mcp" class="btn-brass">Обновить из MCP</button>
+              <button type="button" id="btn-reset-progress" class="btn-oak">Сбросить прогресс осколков</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div id="victory-modal" class="codex-modal" hidden role="dialog" aria-modal="true" aria-labelledby="victory-heading">
+    <div class="hud-panel victory-shell">
+      <span class="codex-kicker">Все 5 осколков соединены</span>
+      <h2 id="victory-heading">Кристалл Жизни восстановлен!</h2>
+      <p>
+        Тёплый свет разлился по Древнему Храму: увядающие деревья расцветают, мир оживает, а заговор Ордена Теней разрушен.
+      </p>
+      <div class="mcp-actions-row">
+        <button type="button" id="btn-victory-continue" class="btn-brass">Продолжить исследовать 3D-мир</button>
+        <button type="button" id="btn-victory-reset" class="btn-oak">Начать путешествие заново</button>
+      </div>
+    </div>
+  </div>
+
+    <section class="sr-only" aria-labelledby="seo-world-title">
+      <h1 id="seo-world-title">Кристалл Жизни / Сердце Мира — 3D фэнтези-приключение в браузере</h1>
+      <p>
+        Интерактивный WebGL-движок на Three.js с открытым миром, порталами в пять иномирий и
+        управлением состоянием мира через протокол ChatGPT MCP. Исследуйте руины Древнего Храма,
+        сражайтесь с отрядами Ордена Теней, применяйте заклинания Кейна и соберите все пять
+        осколков Кристалла Жизни, чтобы вернуть свет родному миру.
+      </p>
+    </section>
+
+    <noscript>
+      <div class="hud-panel">
+        Для запуска 3D-движка «Кристалл Жизни / Сердце Мира» включите JavaScript и WebGL в браузере.
+      </div>
+    </noscript>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
