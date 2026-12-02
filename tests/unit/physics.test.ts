@@ -170,13 +170,13 @@ describe('src/engine/physics.ts', () => {
   it('resolves box colliders (standable top, higher & lower supportY, and 4 side pushouts)', () => {
     const onFall = vi.fn();
     const standBox = { minX: -2, maxX: 2, minY: 0, maxY: 2.5, minZ: -2, maxZ: 2, standable: true };
-    const lowStandBox = { minX: -2, maxX: 2, minY: 0, maxY: 0.2, minZ: -2, maxZ: 2, standable: true };
+    const midStandBox = { minX: -2, maxX: 2, minY: 0, maxY: 2.48, minZ: -2, maxZ: 2, standable: true };
     const wallBox = { minX: 4, maxX: 8, minY: 0, maxY: 5, minZ: -2, maxZ: 2, standable: false };
     const highBox = { minX: -1, maxX: 1, minY: 10, maxY: 12, minZ: -1, maxZ: 1, standable: false };
 
     const colliders = makeColliders({
       biomeId: 'temple',
-      boxes: [standBox, lowStandBox, wallBox, highBox],
+      boxes: [standBox, midStandBox, wallBox, highBox],
     });
 
     // Standing on top of standBox (box.maxY > supportY) while ignoring lowStandBox (box.maxY <= supportY)

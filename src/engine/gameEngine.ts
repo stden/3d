@@ -38,7 +38,7 @@ export class CrystalGameEngine {
   private renderer: THREE.WebGLRenderer | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(56, 1, 0.1, 340);
-  private clock = new THREE.Clock();
+  private timer = new THREE.Timer();
   private rafId: number | null = null;
   private disposed = false;
   private paused = false;
@@ -161,7 +161,7 @@ export class CrystalGameEngine {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -639,12 +639,13 @@ export class CrystalGameEngine {
     this.targetCamDist = THREE.MathUtils.clamp(this.targetCamDist + e.deltaY * 0.01, 7.5, 22);
   };
 
-  private animate = (): void => {
+  private animate = (timestamp?: number): void => {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.animate);
 
-    const frameDt = Math.min(this.clock.getDelta(), 0.05);
-    const elapsed = this.clock.elapsedTime;
+    this.timer.update(timestamp);
+    const frameDt = Math.min(this.timer.getDelta(), 0.05);
+    const elapsed = this.timer.getElapsed();
 
     this.fpsFrames++;
     this.fpsTimer += frameDt;
@@ -850,7 +851,8 @@ export class CrystalGameEngine {
             e.mesh.rotation.y = Math.atan2(dir.x, dir.z);
           }
         }
-      } else if (e.state === 'windup') {
+      } else {
+        // 'windup'
         e.stateTimer -= dt;
         tMat.opacity = 0.72;
         const dir = this.physics.position.clone().sub(e.position);
@@ -907,21 +909,23 @@ export class CrystalGameEngine {
 
       let remove = p.life <= 0;
 
-      if (!remove && p.fromPlayer) {
-        for (const e of isl.enemies) {
-          if (e.state === 'dead') continue;
-          const center = e.position.clone().add(new THREE.Vector3(0, 1.0, 0));
-          if (center.distanceTo(p.position) <= (e.isBoss ? 1.4 : 1.0)) {
-            this.damageEnemy(e, p.damage, false);
-            remove = true;
-            break;
+      if (!remove) {
+        if (p.fromPlayer) {
+          for (const e of isl.enemies) {
+            if (e.state === 'dead') continue;
+            const center = e.position.clone().add(new THREE.Vector3(0, 1.0, 0));
+            if (center.distanceTo(p.position) <= (e.isBoss ? 1.4 : 1.0)) {
+              this.damageEnemy(e, p.damage, false);
+              remove = true;
+              break;
+            }
           }
-        }
-      } else if (!remove && !p.fromPlayer) {
-        const heroCenter = this.physics.position.clone().add(new THREE.Vector3(0, 1.0, 0));
-        if (heroCenter.distanceTo(p.position) <= 0.9) {
-          this.hurtPlayer(p.damage);
-          remove = true;
+        } else {
+          const heroCenter = this.physics.position.clone().add(new THREE.Vector3(0, 1.0, 0));
+          if (heroCenter.distanceTo(p.position) <= 0.9) {
+            this.hurtPlayer(p.damage);
+            remove = true;
+          }
         }
       }
 
@@ -1146,6 +1150,7 @@ export class CrystalGameEngine {
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.clearProjectiles();
     this.particles.dispose();
+    this.timer.dispose();
     this.renderer?.dispose();
   }
 }

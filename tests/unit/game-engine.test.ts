@@ -51,7 +51,7 @@ type EngineInternals = {
   hudEmitTimer: number;
   scene: THREE.Scene;
   activeBiomeId: string;
-  clock: THREE.Clock;
+  timer: THREE.Timer;
   rafId: number | null;
   hurtPlayer: (amount: number) => void;
   damageEnemy: (e: IslandSceneRecord['enemies'][number], amount: number, stagger?: boolean) => void;
@@ -140,7 +140,7 @@ describe('src/engine/gameEngine.ts', () => {
     expect(internals.activeBiomeId).toBe('temple');
 
     // Run queued animation frames across FPS timer and HUD emit timer thresholds
-    vi.spyOn(internals.clock, 'getDelta').mockReturnValue(0.05);
+    vi.spyOn(internals.timer, 'getDelta').mockReturnValue(0.05);
     for (let i = 0; i < 12; i++) {
       const cb = rafQueue.shift()!;
       cb(i * 50);
@@ -406,19 +406,31 @@ describe('src/engine/gameEngine.ts', () => {
     internals.physics.position.set(scout.position.x + 35, echo.center.y, scout.position.z);
     internals.stepSimulation(0.05, 1.1); // > 1.65*aggro -> back to patrol
 
-    // Force scout windup -> hit hero & stagger -> chase
+    // Force scout windup -> stay in windup briefly -> hit hero, then miss melee lunge & stagger -> chase
     internals.physics.position.set(scout.position.x + 1, echo.center.y, scout.position.z);
     scout.state = 'chase';
     scout.attackCooldown = 0;
     internals.stepSimulation(0.05, 1.2); // chase -> windup
     expect(scout.state).toBe('windup');
+    internals.stepSimulation(0.1, 1.3); // still in windup (stateTimer > 0)
+    expect(scout.state).toBe('windup');
     internals.invulnTimer = 0;
     internals.stepSimulation(0.6, 1.8); // finishes windup -> melee hit
 
-    // Scout stagger -> chase
-    scout.state = 'stagger';
+    // Scout windup miss with zero XZ separation (dir.lengthSq() <= 0.01 at windup tick, then moved out of range > 2.9)
+    scout.state = 'windup';
     scout.stateTimer = 0.2;
-    internals.stepSimulation(0.3, 2.1);
+    internals.physics.position.set(scout.position.x, echo.center.y, scout.position.z);
+    internals.stepSimulation(0.05, 1.85);
+    internals.physics.position.set(scout.position.x + 5, echo.center.y, scout.position.z);
+    internals.stepSimulation(0.3, 2.0); // windup finishes with distance > 2.9 (melee miss)
+
+    // Scout stagger stays staggered while stateTimer > 0, then enters chase when <= 0
+    scout.state = 'stagger';
+    scout.stateTimer = 0.35;
+    internals.stepSimulation(0.1, 2.05);
+    expect(scout.state).toBe('stagger');
+    internals.stepSimulation(0.3, 2.15);
     expect(scout.state).toBe('chase');
 
     // Commander windup -> shockwave (in range + miss) + 3 spread projectiles
@@ -430,6 +442,10 @@ describe('src/engine/gameEngine.ts', () => {
     expect(boss.state).toBe('windup');
     internals.invulnTimer = 0;
     internals.stepSimulation(0.8, 3.0); // shockwave hits & launches projectiles
+    boss.state = 'windup';
+    boss.stateTimer = 0.05;
+    internals.physics.position.set(boss.position.x + 6, echo.center.y, boss.position.z);
+    internals.stepSimulation(0.1, 3.05); // shockwave misses (> 4.0)
 
     // Caster windup + elevated platform enemy height clamp (wind-archipelago)
     engine.teleportToBiome('wind-archipelago', false);
@@ -519,7 +535,8 @@ describe('src/engine/gameEngine.ts', () => {
     engine.triggerInteract();
     expect(callbacks.onRestorationComplete).toHaveBeenCalledTimes(2);
 
-    // updateVisualAtmosphere with FogExp2 AND scene.fog = null, meteor life/y reset
+    // updateVisualAtmosphere with FogExp2 (and hidden shardGroup) AND scene.fog = null, meteor life/y reset
+    echo.shardGroup.visible = false;
     internals.world.meteors[0].life = 100;
     internals.world.meteors[1].mesh.position.y = -20;
     internals.updateVisualAtmosphere(0.1, 5.0);
@@ -620,6 +637,7 @@ describe('src/engine/gameEngine.ts', () => {
       0xffffff,
     );
     internals.stepSimulation(0.02, 0.3);
+    internals.stepSimulation(3.0, 0.35); // expires active projectile deterministically (p.life <= 0)
 
     // 6. getActiveIsland ?? fallback + outer biome empty-biomes fallbacks on portal, HUD, and shard toast
     internals.activeBiomeId = 'nonexistent-id';

@@ -330,6 +330,7 @@ describe('src/main.ts', () => {
 
     document.getElementById('tab-legend')?.remove();
     extraTab.click();
+    document.querySelector<HTMLButtonElement>('.codex-tab[data-tab="worlds"]')?.click();
     extraClient.click();
     // writeSave error caught on progress change
     capturedCallbacks.onProgressChanged([], [], 'temple');

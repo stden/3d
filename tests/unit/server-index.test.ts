@@ -6,8 +6,8 @@ const ORIGINAL_ENV = { ...process.env };
 const EXIT_SENTINEL = new Error('PROCESS_EXIT_1');
 
 function cleanupSignalListeners(
-  beforeTerm: NodeJS.SignalsListener[],
-  beforeInt: NodeJS.SignalsListener[],
+  beforeTerm: Array<(...args: ['SIGTERM']) => void>,
+  beforeInt: Array<(...args: ['SIGINT']) => void>,
 ): void {
   for (const fn of process.listeners('SIGTERM')) {
     if (!beforeTerm.includes(fn)) process.off('SIGTERM', fn);

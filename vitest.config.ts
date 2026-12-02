@@ -8,7 +8,6 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
-      all: true,
       include: ['src/**/*.ts', 'server/**/*.ts'],
       exclude: ['src/engine/types.ts', 'server/types.ts'],
       reporter: ['text', 'html', 'json-summary'],
