@@ -56,6 +56,9 @@ test.describe('3D Engine, Oak-Brass HUD, Controls & Codex', () => {
   test('navigates Codex tabs, persists working title, teleports across biomes, and resets progress', async ({
     page,
   }) => {
+    // Software WebGL on CI makes each page load and Playwright action slow. This scenario
+    // needs ~50-60s on one local CPU, so the default 60s budget runs out on CI.
+    test.setTimeout(180_000);
     const errors = trackErrors(page);
 
     await page.goto('/');
