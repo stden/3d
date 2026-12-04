@@ -56,7 +56,10 @@ export function getClientIp(req: IncomingMessage): string {
   }
   const xff = req.headers['x-forwarded-for'];
   if (typeof xff === 'string' && xff.trim()) {
-    const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
+    const parts = xff
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (parts.length > 0) return parts[parts.length - 1];
   }
   return req.socket.remoteAddress ?? 'unknown';
@@ -140,22 +143,11 @@ function sendHtml(res: ServerResponse, status: number, html: string): void {
   res.end(html);
 }
 
-function oauthError(
-  res: ServerResponse,
-  status: number,
-  error: string,
-  errorDescription: string,
-): void {
+function oauthError(res: ServerResponse, status: number, error: string, errorDescription: string): void {
   sendJson(res, status, { error, error_description: errorDescription });
 }
 
-const ALLOWED_DESKTOP_SCHEMES = new Set([
-  'claude:',
-  'cursor:',
-  'vscode:',
-  'vscode-insiders:',
-  'windsurf:',
-]);
+const ALLOWED_DESKTOP_SCHEMES = new Set(['claude:', 'cursor:', 'vscode:', 'vscode-insiders:', 'windsurf:']);
 
 function isAllowedRedirectUri(raw: string): boolean {
   if (!raw || raw.length > 512) return false;
@@ -225,11 +217,7 @@ export function extractBearerToken(req: IncomingMessage): string | null {
   return match ? match[1].trim() : null;
 }
 
-export function isAuthorizedBearer(
-  req: IncomingMessage,
-  db: DatabaseSync,
-  masterToken: string,
-): boolean {
+export function isAuthorizedBearer(req: IncomingMessage, db: DatabaseSync, masterToken: string): boolean {
   const apiKeyHeader = req.headers['x-api-key'];
   const apiKey = typeof apiKeyHeader === 'string' && apiKeyHeader.trim() ? apiKeyHeader.trim() : null;
   const token = extractBearerToken(req) ?? apiKey;
@@ -239,9 +227,7 @@ export function isAuthorizedBearer(
   const hash = sha256Hex(token);
   const now = nowSec();
   const row = db
-    .prepare(
-      "SELECT 1 AS ok FROM oauth_tokens WHERE token_hash = ? AND kind = 'access' AND expires_at > ?",
-    )
+    .prepare("SELECT 1 AS ok FROM oauth_tokens WHERE token_hash = ? AND kind = 'access' AND expires_at > ?")
     .get(hash, now) as { ok?: number } | undefined;
   return Boolean(row?.ok);
 }
@@ -280,7 +266,12 @@ function verifyAuthorizeParams(
   publicUrl: string,
 ): { ok: true; client: VerifiedClient } | { ok: false; status: number; code: string; message: string } {
   if (params.response_type !== 'code') {
-    return { ok: false, status: 400, code: 'unsupported_response_type', message: 'Поддерживается только response_type=code' };
+    return {
+      ok: false,
+      status: 400,
+      code: 'unsupported_response_type',
+      message: 'Поддерживается только response_type=code',
+    };
   }
   if (!params.client_id) {
     return { ok: false, status: 400, code: 'invalid_request', message: 'Отсутствует client_id' };
@@ -291,15 +282,23 @@ function verifyAuthorizeParams(
   if (!isAllowedResource(params.resource, publicUrl)) {
     return { ok: false, status: 400, code: 'invalid_target', message: 'Недопустимый resource indicator' };
   }
-  if (params.code_challenge_method !== 'S256' || !params.code_challenge || params.code_challenge.length < 43) {
-    return { ok: false, status: 400, code: 'invalid_request', message: 'Требуется PKCE code_challenge_method=S256' };
+  if (
+    params.code_challenge_method !== 'S256' ||
+    !params.code_challenge ||
+    params.code_challenge.length < 43
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'invalid_request',
+      message: 'Требуется PKCE code_challenge_method=S256',
+    };
   }
 
   const row = db
     .prepare('SELECT client_id, client_name, redirect_uris_json FROM oauth_clients WHERE client_id = ?')
     .get(params.client_id) as
-    | { client_id: string; client_name: string; redirect_uris_json: string }
-    | undefined;
+    { client_id: string; client_name: string; redirect_uris_json: string } | undefined;
   if (!row) {
     return { ok: false, status: 400, code: 'invalid_client', message: 'Неизвестный client_id' };
   }
@@ -311,7 +310,12 @@ function verifyAuthorizeParams(
     uris = [];
   }
   if (!uris.includes(params.redirect_uri)) {
-    return { ok: false, status: 400, code: 'invalid_request', message: 'redirect_uri не зарегистрирован для этого клиента' };
+    return {
+      ok: false,
+      status: 400,
+      code: 'invalid_request',
+      message: 'redirect_uri не зарегистрирован для этого клиента',
+    };
   }
 
   const scope = params.scope.trim() || 'mcp';
@@ -330,9 +334,7 @@ function renderConsentHtml(
   client: VerifiedClient,
   errorMessage: string | null,
 ): string {
-  const errHtml = errorMessage
-    ? `<div class="err" role="alert">${escapeHtml(errorMessage)}</div>`
-    : '';
+  const errHtml = errorMessage ? `<div class="err" role="alert">${escapeHtml(errorMessage)}</div>` : '';
   return `<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -470,8 +472,7 @@ export async function handleOAuthRoute(
 
   if (
     method === 'GET' &&
-    (path === '/.well-known/oauth-protected-resource' ||
-      path === '/.well-known/oauth-protected-resource/mcp')
+    (path === '/.well-known/oauth-protected-resource' || path === '/.well-known/oauth-protected-resource/mcp')
   ) {
     sendJson(res, 200, {
       resource: `${cfg.publicUrl}/mcp`,
@@ -485,8 +486,7 @@ export async function handleOAuthRoute(
 
   if (
     method === 'GET' &&
-    (path === '/.well-known/oauth-authorization-server' ||
-      path === '/.well-known/openid-configuration')
+    (path === '/.well-known/oauth-authorization-server' || path === '/.well-known/openid-configuration')
   ) {
     sendJson(res, 200, {
       issuer: cfg.publicUrl,
@@ -720,7 +720,9 @@ export async function handleOAuthRoute(
     }
 
     const clientRow = db
-      .prepare('SELECT client_id, client_secret_hash, token_endpoint_auth_method FROM oauth_clients WHERE client_id = ?')
+      .prepare(
+        'SELECT client_id, client_secret_hash, token_endpoint_auth_method FROM oauth_clients WHERE client_id = ?',
+      )
       .get(clientId) as
       | { client_id: string; client_secret_hash: string | null; token_endpoint_auth_method: string }
       | undefined;
@@ -755,7 +757,9 @@ export async function handleOAuthRoute(
 
       const codeHash = sha256Hex(code);
       const codeRow = db
-        .prepare('SELECT code_hash, client_id, redirect_uri, code_challenge, scope, expires_at FROM oauth_codes WHERE code_hash = ?')
+        .prepare(
+          'SELECT code_hash, client_id, redirect_uri, code_challenge, scope, expires_at FROM oauth_codes WHERE code_hash = ?',
+        )
         .get(codeHash) as
         | {
             code_hash: string;
@@ -814,10 +818,11 @@ export async function handleOAuthRoute(
       }
       const refreshHash = sha256Hex(refreshToken);
       const tokRow = db
-        .prepare("SELECT token_hash, client_id, scope, expires_at FROM oauth_tokens WHERE token_hash = ? AND kind = 'refresh'")
+        .prepare(
+          "SELECT token_hash, client_id, scope, expires_at FROM oauth_tokens WHERE token_hash = ? AND kind = 'refresh'",
+        )
         .get(refreshHash) as
-        | { token_hash: string; client_id: string; scope: string; expires_at: number }
-        | undefined;
+        { token_hash: string; client_id: string; scope: string; expires_at: number } | undefined;
 
       if (!tokRow || tokRow.expires_at <= nowSec() || tokRow.client_id !== clientId) {
         oauthError(res, 400, 'invalid_grant', 'refresh_token недействителен или истёк');

@@ -12,9 +12,7 @@ await build({
     sourcemap: false,
     rolldownOptions: {
       external: (id) =>
-        isBuiltin(id) ||
-        id.includes('node_modules') ||
-        (!id.startsWith('.') && !id.startsWith('/')),
+        isBuiltin(id) || id.includes('node_modules') || (!id.startsWith('.') && !id.startsWith('/')),
       output: {
         format: 'es',
         entryFileNames: 'run.mjs',

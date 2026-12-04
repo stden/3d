@@ -1,24 +1,10 @@
 import * as THREE from 'three';
 import type { BiomeRecord } from '../data/lore';
 import { ParticleSystem } from './particles';
-import {
-  FIXED_DT,
-  sampleIslandHeight,
-  stepCharacterPhysics,
-  type PhysicsCharacterState,
-} from './physics';
+import { FIXED_DT, sampleIslandHeight, stepCharacterPhysics, type PhysicsCharacterState } from './physics';
 import { createGlowSpriteTexture, createSkyDomeTexture } from './textures';
-import type {
-  EngineHudState,
-  HealthOrbEntity,
-  MinimapMarker,
-  ProjectileEntity,
-} from './types';
-import {
-  buildMedievalWorld,
-  type BuiltWorld,
-  type IslandSceneRecord,
-} from './worldBuilder';
+import type { EngineHudState, HealthOrbEntity, MinimapMarker, ProjectileEntity } from './types';
+import { buildMedievalWorld, type BuiltWorld, type IslandSceneRecord } from './worldBuilder';
 
 export interface EngineCallbacks {
   onHudUpdate: (hud: EngineHudState) => void;
@@ -215,10 +201,7 @@ export class CrystalGameEngine {
   }
 
   private getActiveIsland(): IslandSceneRecord {
-    return (
-      this.world.islands.get(this.activeBiomeId) ??
-      this.world.islands.values().next().value!
-    );
+    return this.world.islands.get(this.activeBiomeId) ?? this.world.islands.values().next().value!;
   }
 
   public syncWorldData(biomes: BiomeRecord[]): void {
@@ -325,7 +308,12 @@ export class CrystalGameEngine {
     }
     this.physics.dashDir.copy(dir);
     this.physics.dashTimer = 0.22;
-    this.particles.spawnBurst(this.physics.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xf4c96b, 10, 4.5);
+    this.particles.spawnBurst(
+      this.physics.position.clone().add(new THREE.Vector3(0, 0.8, 0)),
+      0xf4c96b,
+      10,
+      4.5,
+    );
     this.emitHud();
   }
 
@@ -344,7 +332,10 @@ export class CrystalGameEngine {
 
     for (const e of isl.enemies) {
       if (e.state === 'dead') continue;
-      const toEnemy = e.position.clone().add(new THREE.Vector3(0, 1.1, 0)).sub(origin);
+      const toEnemy = e.position
+        .clone()
+        .add(new THREE.Vector3(0, 1.1, 0))
+        .sub(origin);
       const dist = toEnemy.length();
       if (dist > 18) continue;
       const horiz = new THREE.Vector3(toEnemy.x, 0, toEnemy.z).normalize();
@@ -373,7 +364,12 @@ export class CrystalGameEngine {
 
     const isl = this.getActiveIsland();
     this.particles.spawnShockwave(this.physics.position, 0xffcf6b, 6.8, 0.45);
-    this.particles.spawnBurst(this.physics.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 0x46f0c8, 16, 6.5);
+    this.particles.spawnBurst(
+      this.physics.position.clone().add(new THREE.Vector3(0, 1.0, 0)),
+      0x46f0c8,
+      16,
+      6.5,
+    );
 
     // Damage & stagger nearby enemies
     for (const e of isl.enemies) {
@@ -457,7 +453,11 @@ export class CrystalGameEngine {
     const doneCount = isl.objectives.filter((o) => o.activated).length;
     const totalCount = isl.objectives.length;
     if (doneCount >= totalCount) {
-      this.callbacks.onToast('Испытание пройдено!', 'Печать снята — заберите сияющий осколок Кристалла!', 4400);
+      this.callbacks.onToast(
+        'Испытание пройдено!',
+        'Печать снята — заберите сияющий осколок Кристалла!',
+        4400,
+      );
     } else {
       this.callbacks.onToast(obj.label, `Выполнено: ${doneCount} из ${totalCount}`, 3000);
     }
@@ -535,7 +535,11 @@ export class CrystalGameEngine {
 
       const isl = this.getActiveIsland();
       if (this.isShardUnlocked(isl) && !this.collectedShards.has(isl.biomeId)) {
-        this.callbacks.onToast(`${enemy.name} повержен!`, 'Осколок Кристалла теперь открыт — подойдите и заберите его.', 3800);
+        this.callbacks.onToast(
+          `${enemy.name} повержен!`,
+          'Осколок Кристалла теперь открыт — подойдите и заберите его.',
+          3800,
+        );
       }
     }
   }
@@ -769,7 +773,11 @@ export class CrystalGameEngine {
       if (targetEnemy) {
         this.companionFireTimer = 2.6;
         const wispPos = this.world.companionWisps[0].position.clone();
-        const dir = targetEnemy.position.clone().add(new THREE.Vector3(0, 1.0, 0)).sub(wispPos).normalize();
+        const dir = targetEnemy.position
+          .clone()
+          .add(new THREE.Vector3(0, 1.0, 0))
+          .sub(wispPos)
+          .normalize();
         this.spawnProjectile(true, wispPos, dir.multiplyScalar(17), 12, 0x7ac5ff);
       } else {
         this.companionFireTimer = 0.6;
@@ -887,7 +895,11 @@ export class CrystalGameEngine {
           tMat.opacity = 0;
           if (e.archetype === 'caster') {
             const origin = e.position.clone().add(new THREE.Vector3(0, 1.3, 0));
-            const aim = this.physics.position.clone().add(new THREE.Vector3(0, 1.0, 0)).sub(origin).normalize();
+            const aim = this.physics.position
+              .clone()
+              .add(new THREE.Vector3(0, 1.0, 0))
+              .sub(origin)
+              .normalize();
             this.spawnProjectile(false, origin, aim.multiplyScalar(13.5), e.damage, 0xb84dff);
           } else if (e.archetype === 'commander') {
             this.particles.spawnShockwave(e.position, 0xff493b, 4.0, 0.38);
@@ -982,7 +994,7 @@ export class CrystalGameEngine {
 
     // Animate cozy chimney smoke wisps drifting skyward
     for (const puff of this.world.chimneySmoke) {
-      const cycle = ((elapsed * 0.42 + puff.phase) % 1 + 1) % 1;
+      const cycle = (((elapsed * 0.42 + puff.phase) % 1) + 1) % 1;
       puff.mesh.position.set(
         puff.basePos.x + Math.sin(elapsed * 1.1 + puff.phase * 6) * 0.32 + cycle * 0.55,
         puff.basePos.y + cycle * 3.8,
@@ -1136,7 +1148,12 @@ export class CrystalGameEngine {
     });
     markers.push({ x: isl.npcPos.x - isl.center.x, z: isl.npcPos.z - isl.center.z, kind: 'npc' });
     isl.objectives.forEach((o) => {
-      markers.push({ x: o.position.x - isl.center.x, z: o.position.z - isl.center.z, kind: 'objective', active: !o.activated });
+      markers.push({
+        x: o.position.x - isl.center.x,
+        z: o.position.z - isl.center.z,
+        kind: 'objective',
+        active: !o.activated,
+      });
     });
     isl.enemies.forEach((e) => {
       if (e.state !== 'dead') {

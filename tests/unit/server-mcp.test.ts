@@ -21,8 +21,8 @@ async function startMcpHttpServer(db: ReturnType<typeof initDatabase>): Promise<
   server: Server;
   url: string;
 }> {
-  const server = createServer(async (req, res) => {
-    await handleMcpRequest(req, res, db);
+  const server = createServer((req, res) => {
+    void handleMcpRequest(req, res, db);
   });
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', () => resolve());
@@ -57,9 +57,7 @@ async function callMcp(
   if (text.trim().startsWith('{')) {
     return JSON.parse(text) as McpRpcResponse;
   }
-  const dataLine = text
-    .split('\n')
-    .find((line) => line.startsWith('data: '));
+  const dataLine = text.split('\n').find((line) => line.startsWith('data: '));
   if (!dataLine) {
     throw new Error(`Unexpected MCP response: ${text}`);
   }
@@ -126,9 +124,10 @@ describe('server/mcp.ts', () => {
     // Empty body & undefined req.method -> defaults to POST, parsedBody = undefined
     const spyOk = vi
       .spyOn(StreamableHTTPServerTransport.prototype, 'handleRequest')
-      .mockImplementation(async (_req, res) => {
+      .mockImplementation((_req, res) => {
         res.writeHead(200);
         res.end('{}');
+        return Promise.resolve();
       });
     const emptyCtx = createMockReqRes({ url: '/mcp', body: '' });
     await handleMcpRequest(emptyCtx.req, emptyCtx.res, db);
@@ -168,9 +167,10 @@ describe('server/mcp.ts', () => {
       expect(overview.stats.biomes).toBe(5);
 
       // update_game_overview: no-op args (fallback to current) + full args update
-      const sameOverview = JSON.parse(
-        (await callTool(url, 'update_game_overview', {})).text,
-      ) as { updated: boolean; meta: { active_title: string } };
+      const sameOverview = JSON.parse((await callTool(url, 'update_game_overview', {})).text) as {
+        updated: boolean;
+        meta: { active_title: string };
+      };
       expect(sameOverview.updated).toBe(true);
       expect(sameOverview.meta.active_title).toBe('Кристалл Жизни');
 
@@ -196,9 +196,9 @@ describe('server/mcp.ts', () => {
       };
       expect(biomesList.biomes).toHaveLength(5);
 
-      const templeDetails = JSON.parse(
-        (await callTool(url, 'get_biome', { id: 'temple' })).text,
-      ) as { biome: { id: string } };
+      const templeDetails = JSON.parse((await callTool(url, 'get_biome', { id: 'temple' })).text) as {
+        biome: { id: string };
+      };
       expect(templeDetails.biome.id).toBe('temple');
 
       const missingBiome = await callTool(url, 'get_biome', { id: 'missing-world' });
@@ -258,9 +258,9 @@ describe('server/mcp.ts', () => {
       expect(lastDelErr.isError).toBe(true);
 
       // list_characters & upsert_character (new minimal, existing preserve, explicit null/all) & delete_character
-      const chars = JSON.parse(
-        (await callTool(url, 'list_characters', { biome_id: 'temple' })).text,
-      ) as { characters: unknown[] };
+      const chars = JSON.parse((await callTool(url, 'list_characters', { biome_id: 'temple' })).text) as {
+        characters: unknown[];
+      };
       expect(chars.characters).toHaveLength(3);
 
       const newChar = JSON.parse(
@@ -297,16 +297,16 @@ describe('server/mcp.ts', () => {
       ) as { character: { biome_id: string | null } };
       expect(updatedMinimalChar.character.biome_id).toBe('temple');
 
-      const delCharOk = JSON.parse(
-        (await callTool(url, 'delete_character', { id: 'bard-npc' })).text,
-      ) as { deleted: boolean };
+      const delCharOk = JSON.parse((await callTool(url, 'delete_character', { id: 'bard-npc' })).text) as {
+        deleted: boolean;
+      };
       expect(delCharOk.deleted).toBe(true);
       expect((await callTool(url, 'delete_character', { id: 'bard-npc' })).isError).toBe(true);
 
       // list_lore & upsert_lore & delete_lore
-      const loreFiltered = JSON.parse(
-        (await callTool(url, 'list_lore', { category: 'legend' })).text,
-      ) as { entries: unknown[] };
+      const loreFiltered = JSON.parse((await callTool(url, 'list_lore', { category: 'legend' })).text) as {
+        entries: unknown[];
+      };
       expect(loreFiltered.entries).toHaveLength(3);
 
       const addedLore = JSON.parse(
@@ -334,16 +334,17 @@ describe('server/mcp.ts', () => {
         tags: ['фонарь', 'механика'],
       });
 
-      const delLoreOk = JSON.parse(
-        (await callTool(url, 'delete_lore', { id: 'idea-lantern' })).text,
-      ) as { deleted: boolean };
+      const delLoreOk = JSON.parse((await callTool(url, 'delete_lore', { id: 'idea-lantern' })).text) as {
+        deleted: boolean;
+      };
       expect(delLoreOk.deleted).toBe(true);
       expect((await callTool(url, 'delete_lore', { id: 'idea-lantern' })).isError).toBe(true);
 
       // search_world & export_game_bible
-      const searchHit = JSON.parse(
-        (await callTool(url, 'search_world', { query: 'Старейшин' })).text,
-      ) as { biomes: unknown[]; characters: unknown[] };
+      const searchHit = JSON.parse((await callTool(url, 'search_world', { query: 'Старейшин' })).text) as {
+        biomes: unknown[];
+        characters: unknown[];
+      };
       expect(searchHit.biomes.length).toBeGreaterThanOrEqual(1);
       expect(searchHit.characters.length).toBeGreaterThanOrEqual(1);
 

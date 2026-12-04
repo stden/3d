@@ -16,11 +16,14 @@
 
 ```bash
 npm install
-npm run lint           # tsc (client, server, bench, e2e, test) + eslint + stylelint
-npm run check          # lint + build + строгий CSP-аудит dist/
+npm run lint           # tsc + eslint + stylelint + html-validate + knip + dependency-cruiser + prettier
+npm run check          # lint + build + строгий CSP-аудит dist/ + size-limit
+npm run lint:audit     # npm audit --omit=dev --audit-level=high
+npm run lint:ci        # actionlint (.github/workflows/ci.yml)
+npm run lint:secrets   # gitleaks (.gitleaks.toml)
 npm run test:coverage  # Vitest + V8 coverage (порог 100%)
 npm run bench          # сборка и прогон бенчмарков физики и SQLite/MCP/OAuth
-npm run test:e2e       # сквозные Playwright-тесты (изолированная временная БД)
+npm run test:e2e       # сквозные Playwright-тесты + Axe WCAG A/AA аудит (изолированная БД)
 ```
 
 Сервис управляется через `systemd`: `crystal3d-mcp.service` (секреты и порт хранятся в `/etc/crystal3d-mcp.env`).
@@ -32,11 +35,13 @@ npm run test:e2e       # сквозные Playwright-тесты (изолиро�
 - **Токен доступа:** `MCP_ACCESS_TOKEN` из `/etc/crystal3d-mcp.env` (на форме согласия OAuth либо напрямую в заголовках `Authorization: Bearer <token>` / `X-API-Key: <token>`).
 
 ### 1. ChatGPT (Connectors / Developer Mode)
+
 1. **Settings -> Apps & Connectors -> Create** -> **MCP Server URL:** `https://3d.hara.center/mcp`.
 2. **Authentication:** `OAuth` (ChatGPT автоматически использует `/.well-known/*` и `/register`).
 3. На странице подтверждения вставьте `MCP_ACCESS_TOKEN`.
 
 ### 2. Claude (`claude.ai`, Claude Code, Claude Desktop)
+
 - **claude.ai:** добавьте **Custom Connector** с URL `https://3d.hara.center/mcp` и подтвердите доступ OAuth 2.1.
 - **Claude Code:**
   ```bash
@@ -55,7 +60,9 @@ npm run test:e2e       # сквозные Playwright-тесты (изолиро�
   ```
 
 ### 3. Grok (xAI API / Responses API)
+
 Передайте инструмент MCP в `tools` при обращении к xAI API:
+
 ```json
 {
   "type": "mcp",
@@ -64,9 +71,11 @@ npm run test:e2e       # сквозные Playwright-тесты (изолиро�
   "authorization": "Bearer <MCP_ACCESS_TOKEN>"
 }
 ```
+
 Также поддерживается передача токена в заголовке `X-API-Key: <MCP_ACCESS_TOKEN>`.
 
 ### 4. Cursor, VS Code, Windsurf и Gemini CLI
+
 ```json
 {
   "mcpServers": {
@@ -79,7 +88,9 @@ npm run test:e2e       # сквозные Playwright-тесты (изолиро�
   }
 }
 ```
+
 Gemini CLI:
+
 ```bash
 gemini mcp add --transport http crystal3d https://3d.hara.center/mcp
 ```

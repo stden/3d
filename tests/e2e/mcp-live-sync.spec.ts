@@ -1,14 +1,9 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 const TEST_MASTER_TOKEN =
-  process.env.E2E_MCP_TOKEN ??
-  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  process.env.E2E_MCP_TOKEN ?? '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
-async function callMcp(
-  request: APIRequestContext,
-  name: string,
-  args: Record<string, unknown> = {},
-) {
+async function callMcp(request: APIRequestContext, name: string, args: Record<string, unknown> = {}) {
   const res = await request.post('/mcp', {
     headers: {
       Authorization: `Bearer ${TEST_MASTER_TOKEN}`,

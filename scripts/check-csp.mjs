@@ -57,11 +57,12 @@ if (/\bsrc\s*=\s*["']https?:\/\//i.test(htmlWithoutJsonLd)) {
   violations.push('dist/index.html contains an external http(s):// src reference');
 }
 
-for (const match of htmlWithoutJsonLd.matchAll(/<([a-z0-9-]+)\b([^>]*\bhref\s*=\s*["']https?:\/\/[^"']*["'][^>]*)>/gi)) {
+for (const match of htmlWithoutJsonLd.matchAll(
+  /<([a-z0-9-]+)\b([^>]*\bhref\s*=\s*["']https?:\/\/[^"']*["'][^>]*)>/gi,
+)) {
   const tag = (match[1] ?? '').toLowerCase();
   const attrs = match[2] ?? '';
-  const isSeoLink =
-    tag === 'link' && /\brel\s*=\s*["'](?:canonical|alternate)["']/i.test(attrs);
+  const isSeoLink = tag === 'link' && /\brel\s*=\s*["'](?:canonical|alternate)["']/i.test(attrs);
   if (!isSeoLink) {
     violations.push(`dist/index.html contains disallowed external href in <${tag}>`);
   }

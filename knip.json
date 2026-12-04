@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["server/index.ts", "benchmarks/run.ts", "scripts/*.mjs"],
+  "project": [
+    "src/**/*.ts",
+    "server/**/*.ts",
+    "benchmarks/**/*.ts",
+    "scripts/**/*.mjs",
+    "tests/**/*.{ts,mjs}"
+  ],
+  "ignoreBinaries": ["actionlint", "gitleaks"]
+}

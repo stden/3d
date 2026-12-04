@@ -122,14 +122,10 @@ describe('server/oauth.ts helpers', () => {
   it('validates Bearer tokens and sends WWW-Authenticate challenge', () => {
     const db = createDb();
     expect(extractBearerToken(createMockReqRes({}).req)).toBeNull();
-    expect(
-      extractBearerToken(createMockReqRes({ headers: { authorization: 'Basic xyz' } }).req),
-    ).toBeNull();
-    expect(
-      extractBearerToken(
-        createMockReqRes({ headers: { authorization: 'Bearer  tok123  ' } }).req,
-      ),
-    ).toBe('tok123');
+    expect(extractBearerToken(createMockReqRes({ headers: { authorization: 'Basic xyz' } }).req)).toBeNull();
+    expect(extractBearerToken(createMockReqRes({ headers: { authorization: 'Bearer  tok123  ' } }).req)).toBe(
+      'tok123',
+    );
 
     expect(isAuthorizedBearer(createMockReqRes({}).req, db, MASTER_TOKEN)).toBe(false);
     expect(
@@ -177,11 +173,7 @@ describe('server/oauth.ts helpers', () => {
       ),
     ).toBe(true);
     expect(
-      isAuthorizedBearer(
-        createMockReqRes({ headers: { 'x-api-key': '   ' } }).req,
-        db,
-        MASTER_TOKEN,
-      ),
+      isAuthorizedBearer(createMockReqRes({ headers: { 'x-api-key': '   ' } }).req, db, MASTER_TOKEN),
     ).toBe(false);
 
     const { res } = createMockReqRes();
@@ -301,9 +293,7 @@ describe('server/oauth.ts routes', () => {
       }),
     });
     expect(pubReg.res.statusCode).toBe(201);
-    expect(pubReg.res.json<{ client_name: string; client_secret?: string }>().client_name).toBe(
-      'MCP Client',
-    );
+    expect(pubReg.res.json<{ client_name: string; client_secret?: string }>().client_name).toBe('MCP Client');
     expect(pubReg.res.json<{ client_secret?: string }>().client_secret).toBeUndefined();
 
     const privReg = await runOAuth(db, {
@@ -680,14 +670,7 @@ describe('server/oauth.ts routes', () => {
     const pkceTestCode = 'pkce-bad-code';
     db.prepare(
       'INSERT INTO oauth_codes (code_hash, client_id, redirect_uri, code_challenge, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(
-      sha256Hex(pkceTestCode),
-      pubId,
-      redirectUri,
-      challenge,
-      'mcp',
-      Math.floor(Date.now() / 1000) + 120,
-    );
+    ).run(sha256Hex(pkceTestCode), pubId, redirectUri, challenge, 'mcp', Math.floor(Date.now() / 1000) + 120);
     const tokWrongPkce = await runOAuth(db, {
       method: 'POST',
       path: '/token',
@@ -842,20 +825,12 @@ describe('server/oauth.ts routes', () => {
     // Fill 4095 expired entries at t=0
     for (let i = 0; i < 4095; i++) {
       const ip = `192.0.${Math.floor(i / 256)}.${i % 256}`;
-      await runOAuth(
-        db,
-        { method: 'GET', path: '/authorize', remoteAddress: ip },
-        oauthFresh,
-      );
+      await runOAuth(db, { method: 'GET', path: '/authorize', remoteAddress: ip }, oauthFresh);
     }
 
     // Advance 30s and add 1 active IP -> total 4096 entries (4095 old, 1 recent)
     vi.advanceTimersByTime(30_000);
-    await runOAuth(
-      db,
-      { method: 'GET', path: '/authorize', remoteAddress: '198.51.100.1' },
-      oauthFresh,
-    );
+    await runOAuth(db, { method: 'GET', path: '/authorize', remoteAddress: '198.51.100.1' }, oauthFresh);
 
     // Advance another 31s -> first 4095 expired, 198.51.100.1 kept -> size becomes 2!
     vi.advanceTimersByTime(31_000);
@@ -869,11 +844,7 @@ describe('server/oauth.ts routes', () => {
     // Now fill all remaining slots up to 4096 within the current window so prune leaves size === 4096 -> 429
     for (let i = 0; i < 4094; i++) {
       const ip = `203.0.${Math.floor(i / 256)}.${i % 256}`;
-      await runOAuth(
-        db,
-        { method: 'GET', path: '/authorize', remoteAddress: ip },
-        oauthFresh,
-      );
+      await runOAuth(db, { method: 'GET', path: '/authorize', remoteAddress: ip }, oauthFresh);
     }
     const fullTableRes = await runOAuth(
       db,

@@ -35,7 +35,8 @@ const MCP_CLIENT_GUIDES: Record<McpClientId, McpClientGuide> = {
     ].join('\n'),
   },
   claude: {
-    summary: 'Поддержка claude.ai (Custom Connector OAuth 2.1), Claude Code (Streamable HTTP) и Claude Desktop.',
+    summary:
+      'Поддержка claude.ai (Custom Connector OAuth 2.1), Claude Code (Streamable HTTP) и Claude Desktop.',
     steps: [
       `В веб-версии claude.ai добавьте Custom Connector с URL ${MCP_URL} (OAuth сработает автоматически).`,
       'Для Claude Code выполните команду ниже в терминале.',
@@ -56,7 +57,8 @@ const MCP_CLIENT_GUIDES: Record<McpClientId, McpClientGuide> = {
     ].join('\n'),
   },
   grok: {
-    summary: 'Grok (xAI API / Responses API): прямое подключение удалённого MCP-сервера через Bearer или X-API-Key.',
+    summary:
+      'Grok (xAI API / Responses API): прямое подключение удалённого MCP-сервера через Bearer или X-API-Key.',
     steps: [
       'В запросе к xAI API (/v1/responses) добавьте объект {"type": "mcp"} в массив tools.',
       `Укажите server_url: "${MCP_URL}" и заголовок Authorization: Bearer <MCP_ACCESS_TOKEN> (или X-API-Key).`,
@@ -113,7 +115,8 @@ function loadSave(): SavedProgress {
           ? parsed.completedObjectives.filter((x): x is string => typeof x === 'string')
           : [],
         activeBiomeId: typeof parsed.activeBiomeId === 'string' ? parsed.activeBiomeId : 'temple',
-        activeTitle: typeof parsed.activeTitle === 'string' ? parsed.activeTitle : DEFAULT_WORLD.meta.active_title,
+        activeTitle:
+          typeof parsed.activeTitle === 'string' ? parsed.activeTitle : DEFAULT_WORLD.meta.active_title,
       };
     }
   } catch {
@@ -306,7 +309,7 @@ class CrystalEngineApp {
     window.addEventListener('keydown', hideControls);
 
     // Touch D-pad
-    const moveMap: Record<string, [number, number]> = {
+    const moveMap: Partial<Record<string, [number, number]>> = {
       up: [0, -1],
       down: [0, 1],
       left: [-1, 0],
@@ -329,8 +332,9 @@ class CrystalEngineApp {
 
   private async copyText(text: string, title: string): Promise<void> {
     try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
-      await navigator.clipboard.writeText(text);
+      const clipboard = navigator.clipboard as Partial<Clipboard> | undefined;
+      if (!clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await clipboard.writeText(text);
       this.showToast(title, 'Готово к вставке в клиент.');
     } catch {
       this.showToast('Скопируйте вручную', text, 5000);
@@ -339,13 +343,11 @@ class CrystalEngineApp {
 
   private renderMcpClientGuide(): void {
     const guide = MCP_CLIENT_GUIDES[this.activeMcpClient];
-    this.mcpClientPills
-      .querySelectorAll<HTMLButtonElement>('.mcp-client-pill')
-      .forEach((btn) => {
-        const active = btn.dataset.client === this.activeMcpClient;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
+    this.mcpClientPills.querySelectorAll<HTMLButtonElement>('.mcp-client-pill').forEach((btn) => {
+      const active = btn.dataset.client === this.activeMcpClient;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
     this.mcpClientSummary.textContent = guide.summary;
     clearEl(this.mcpClientSteps);
     guide.steps.forEach((step) => {
@@ -436,8 +438,9 @@ class CrystalEngineApp {
     try {
       const res = await fetch('/api/world', { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as WorldSnapshot;
-      if (data?.meta && Array.isArray(data.biomes) && data.biomes.length > 0) {
+      const raw = (await res.json()) as Partial<WorldSnapshot>;
+      if (raw.meta && Array.isArray(raw.biomes) && raw.biomes.length > 0) {
+        const data = raw as WorldSnapshot;
         this.world = data;
         if (!data.meta.alt_titles.includes(this.save.activeTitle)) {
           this.save.activeTitle = data.meta.active_title;

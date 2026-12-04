@@ -16,13 +16,7 @@ describe('src/engine/worldBuilder.ts', () => {
     const scene = new THREE.Scene();
     const glow = createGlowSpriteTexture();
 
-    const built = buildMedievalWorld(
-      scene,
-      DEFAULT_WORLD.biomes,
-      new Set<string>(),
-      new Set<string>(),
-      glow,
-    );
+    const built = buildMedievalWorld(scene, DEFAULT_WORLD.biomes, new Set<string>(), new Set<string>(), glow);
 
     expect(built.islands.size).toBe(5);
     expect(built.centerShardMeshes).toHaveLength(5);
@@ -65,12 +59,7 @@ describe('src/engine/worldBuilder.ts', () => {
     }));
 
     const collected = new Set(emptyHexBiomes.map((b) => b.id));
-    const completed = new Set([
-      'emerald-shrine-1',
-      'wind-spire-1',
-      'echo-beacon-1',
-      'ash-citadel-anchor-1',
-    ]);
+    const completed = new Set(['emerald-shrine-1', 'wind-spire-1', 'echo-beacon-1', 'ash-citadel-anchor-1']);
 
     const built = buildMedievalWorld(scene, emptyHexBiomes, collected, completed, glow, 8);
 

@@ -14,7 +14,7 @@ import {
 } from './textures';
 import type { BiomeQuestObjective, EnemyArchetype, EnemyEntity } from './types';
 
-export interface PortalLink {
+interface PortalLink {
   targetBiomeId: string;
   position: THREE.Vector3;
   ring: THREE.Mesh;
@@ -37,20 +37,20 @@ export interface IslandSceneRecord {
   enemies: EnemyEntity[];
 }
 
-export interface FlickerLight {
+interface FlickerLight {
   light: THREE.PointLight;
   halo: THREE.Sprite;
   baseIntensity: number;
   phase: number;
 }
 
-export interface ChimneySmokePuff {
+interface ChimneySmokePuff {
   mesh: THREE.Mesh;
   basePos: THREE.Vector3;
   phase: number;
 }
 
-export interface HeroRig {
+interface HeroRig {
   root: THREE.Group;
   leftLeg: THREE.Mesh;
   rightLeg: THREE.Mesh;
@@ -85,7 +85,12 @@ function applyAnisotropy(tex: THREE.Texture, anisotropy: number): void {
   tex.anisotropy = anisotropy;
 }
 
-function makeGlowSprite(glowTexture: THREE.Texture, colorHex: number, scale: number, opacity: number): THREE.Sprite {
+function makeGlowSprite(
+  glowTexture: THREE.Texture,
+  colorHex: number,
+  scale: number,
+  opacity: number,
+): THREE.Sprite {
   const mat = new THREE.SpriteMaterial({
     map: glowTexture,
     color: colorHex,
@@ -157,10 +162,7 @@ function addLanternPost(
   arm.castShadow = true;
   group.add(arm);
 
-  const lanternCage = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.14, 0.42, 6),
-    ironMat,
-  );
+  const lanternCage = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.42, 6), ironMat);
   lanternCage.position.set(0.68, 2.34, 0);
   group.add(lanternCage);
 
@@ -263,7 +265,12 @@ function addMedievalSignpost(
 
   const sunRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.27, 0.036, 8, 20),
-    new THREE.MeshStandardMaterial({ color: 0xf4c96b, emissive: 0x7c5416, emissiveIntensity: 0.55, roughness: 0.4 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xf4c96b,
+      emissive: 0x7c5416,
+      emissiveIntensity: 0.55,
+      roughness: 0.4,
+    }),
   );
   sunRing.position.set(0.58, 0.72, 0.66);
   group.add(sunRing);
@@ -476,7 +483,11 @@ function addMedievalTavern(
       );
       puff.position.copy(chimneyWorld);
       scene.add(puff);
-      chimneySmoke.push({ mesh: puff, basePos: chimneyWorld.clone(), phase: sIdx * 0.33 + (dx > 0 ? 0.15 : 0) });
+      chimneySmoke.push({
+        mesh: puff,
+        basePos: chimneyWorld.clone(),
+        phase: sIdx * 0.33 + (dx > 0 ? 0.15 : 0),
+      });
     }
   }
 
@@ -615,7 +626,7 @@ function addGroundDetails(
 
   for (let i = 0; i < rockCount; i++) {
     const ang = (i / rockCount) * Math.PI * 2 * 2.3 + 0.15;
-    const dist = 5.4 + ((i * 37) % 100) / 100 * (radius - 6.6);
+    const dist = 5.4 + (((i * 37) % 100) / 100) * (radius - 6.6);
     const lx = Math.cos(ang) * dist;
     const lz = Math.sin(ang) * dist;
     const y = center.y + sampleIslandHeight(biomeId, lx, lz);
@@ -642,7 +653,7 @@ function addGroundDetails(
   const grassInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.08, 0.42, 4), grassMat, grassCount);
   for (let i = 0; i < grassCount; i++) {
     const ang = (i / grassCount) * Math.PI * 2 * 3.1 + 0.4;
-    let dist = 5.2 + ((i * 53) % 100) / 100 * (radius - 6.0);
+    let dist = 5.2 + (((i * 53) % 100) / 100) * (radius - 6.0);
     if (isTemple && Math.sin(ang) > 0.65 && Math.abs(Math.cos(ang)) < 0.45) {
       dist = 15.2;
     }
@@ -650,7 +661,7 @@ function addGroundDetails(
     const lz = Math.sin(ang) * dist;
     const y = center.y + sampleIslandHeight(biomeId, lx, lz);
     dummy.position.set(center.x + lx, y + 0.18, center.z + lz);
-    dummy.rotation.set((i % 3 - 1) * 0.15, i * 0.8, 0);
+    dummy.rotation.set(((i % 3) - 1) * 0.15, i * 0.8, 0);
     const gs = 0.8 + ((i * 23) % 10) * 0.08;
     dummy.scale.setScalar(gs);
     dummy.updateMatrix();
@@ -818,7 +829,12 @@ function buildNpcGroup(woodMat: THREE.Material): THREE.Group {
 
   const halo = new THREE.Mesh(
     new THREE.RingGeometry(0.7, 0.85, 24),
-    new THREE.MeshBasicMaterial({ color: 0xf4c96b, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({
+      color: 0xf4c96b,
+      transparent: true,
+      opacity: 0.65,
+      side: THREE.DoubleSide,
+    }),
   );
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.06;
@@ -977,7 +993,11 @@ export function buildMedievalWorld(
   for (let i = 0; i < 8; i++) {
     const mesh = new THREE.Mesh(
       meteorGeom,
-      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffae5e : 0xffe094, transparent: true, opacity: 0.88 }),
+      new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xffae5e : 0xffe094,
+        transparent: true,
+        opacity: 0.88,
+      }),
     );
     mesh.position.set((Math.random() - 0.5) * 140, 52 + Math.random() * 25, (Math.random() - 0.5) * 140);
     scene.add(mesh);
@@ -1054,11 +1074,13 @@ export function buildMedievalWorld(
       radius,
       cylinders: [],
       boxes: [],
-      spawnPoint: center.clone().add(
-        idx === 0
-          ? new THREE.Vector3(-1.4, sampleIslandHeight(biome.id, -1.4, 8.2), 8.2)
-          : new THREE.Vector3(0, sampleIslandHeight(biome.id, 0, 8.8), 8.8),
-      ),
+      spawnPoint: center
+        .clone()
+        .add(
+          idx === 0
+            ? new THREE.Vector3(-1.4, sampleIslandHeight(biome.id, -1.4, 8.2), 8.2)
+            : new THREE.Vector3(0, sampleIslandHeight(biome.id, 0, 8.8), 8.8),
+        ),
     };
 
     const portals: PortalLink[] = [];
@@ -1119,8 +1141,20 @@ export function buildMedievalWorld(
         colliders,
       );
       addWishingWell(scene, new THREE.Vector3(6.2, 0, 1.2), stoneMat, woodMat, roofMat, colliders);
-      addTimberFence(scene, new THREE.Vector3(-6.2, 0, -4.6), new THREE.Vector3(-3.6, 0, -3.9), woodMat, colliders);
-      addTimberFence(scene, new THREE.Vector3(7.5, 0, 2.5), new THREE.Vector3(8.8, 0, 0.2), woodMat, colliders);
+      addTimberFence(
+        scene,
+        new THREE.Vector3(-6.2, 0, -4.6),
+        new THREE.Vector3(-3.6, 0, -3.9),
+        woodMat,
+        colliders,
+      );
+      addTimberFence(
+        scene,
+        new THREE.Vector3(7.5, 0, 2.5),
+        new THREE.Vector3(8.8, 0, 0.2),
+        woodMat,
+        colliders,
+      );
 
       // 6 Ruined Runic Pillars around Altar
       for (let p = 0; p < 6; p++) {
@@ -1194,7 +1228,17 @@ export function buildMedievalWorld(
         flickerLights,
         colliders,
       );
-      addLanternPost(scene, new THREE.Vector3(4.6, 0, 7.2), woodMat, ironMat, glowTexture, flickerLights, colliders, 0xffb357, true);
+      addLanternPost(
+        scene,
+        new THREE.Vector3(4.6, 0, 7.2),
+        woodMat,
+        ironMat,
+        glowTexture,
+        flickerLights,
+        colliders,
+        0xffb357,
+        true,
+      );
 
       // 4 Portal Archways to biomes 1..4 (offset South portal slightly east so camera corridor stays clear)
       const portalOffsets = [
@@ -1228,20 +1272,51 @@ export function buildMedievalWorld(
 
       // Temple Shadow Scouts guarding outer sanctum shard
       enemies.push(
-        createEnemy('temple-scout-1', 'temple', 'scout', 'Теневой лазутчик', false, center.clone().add(new THREE.Vector3(-3.2, 0.2, -9.8))),
-        createEnemy('temple-scout-2', 'temple', 'scout', 'Разведчик Затмения', false, center.clone().add(new THREE.Vector3(3.4, 0.2, -9.8))),
+        createEnemy(
+          'temple-scout-1',
+          'temple',
+          'scout',
+          'Теневой лазутчик',
+          false,
+          center.clone().add(new THREE.Vector3(-3.2, 0.2, -9.8)),
+        ),
+        createEnemy(
+          'temple-scout-2',
+          'temple',
+          'scout',
+          'Разведчик Затмения',
+          false,
+          center.clone().add(new THREE.Vector3(3.4, 0.2, -9.8)),
+        ),
       );
     } else {
       // OUTER BIOME ISLANDS
       const returnPos = center.clone().add(new THREE.Vector3(0, 1.75, 13.5));
-      const arch = buildPortalArch(scene, returnPos, center, new THREE.Color(0xf4c96b), stoneMat, glowTexture);
+      const arch = buildPortalArch(
+        scene,
+        returnPos,
+        center,
+        new THREE.Color(0xf4c96b),
+        stoneMat,
+        glowTexture,
+      );
       portals.push({
         targetBiomeId: 'temple',
         position: returnPos,
         ring: arch.ring,
         innerGlow: arch.innerGlow,
       });
-      addLanternPost(scene, center.clone().add(new THREE.Vector3(3.0, 0, 11.5)), woodMat, ironMat, glowTexture, flickerLights, colliders, 0xffb357, true);
+      addLanternPost(
+        scene,
+        center.clone().add(new THREE.Vector3(3.0, 0, 11.5)),
+        woodMat,
+        ironMat,
+        glowTexture,
+        flickerLights,
+        colliders,
+        0xffb357,
+        true,
+      );
 
       if (biome.id === 'emerald-wilds') {
         for (let i = 0; i < 10; i++) {
@@ -1250,7 +1325,14 @@ export function buildMedievalWorld(
           const tx = center.x + Math.cos(a) * dist;
           const tz = center.z + Math.sin(a) * dist;
           const ty = center.y + sampleIslandHeight(biome.id, tx - center.x, tz - center.z);
-          addPineTree(scene, new THREE.Vector3(tx, ty, tz), woodMat, i % 3 === 0 ? autumnMat : pineMat, 1.15, colliders);
+          addPineTree(
+            scene,
+            new THREE.Vector3(tx, ty, tz),
+            woodMat,
+            i % 3 === 0 ? autumnMat : pineMat,
+            1.15,
+            colliders,
+          );
         }
         const shrineOffsets = [
           new THREE.Vector3(-8, 0, -2),
@@ -1262,13 +1344,44 @@ export function buildMedievalWorld(
           const pos = center.clone().add(off);
           pos.y = center.y + sampleIslandHeight(biome.id, off.x, off.z);
           objectives.push(
-            createObjective(scene, id, biome.id, 'Очистить Алтарь Корней', 'shrine', pos, 0x3be88d, stoneMat, completedObjectives.has(id)),
+            createObjective(
+              scene,
+              id,
+              biome.id,
+              'Очистить Алтарь Корней',
+              'shrine',
+              pos,
+              0x3be88d,
+              stoneMat,
+              completedObjectives.has(id),
+            ),
           );
         });
         enemies.push(
-          createEnemy('ew-scout-1', biome.id, 'scout', 'Лесной Плетун Мрака', false, center.clone().add(new THREE.Vector3(-5, 0.2, -5))),
-          createEnemy('ew-scout-2', biome.id, 'scout', 'Шипастый гончий', false, center.clone().add(new THREE.Vector3(5, 0.2, -5))),
-          createEnemy('ew-caster-1', biome.id, 'caster', 'Часовой Зарослей', false, center.clone().add(new THREE.Vector3(0, 0.2, -7.5))),
+          createEnemy(
+            'ew-scout-1',
+            biome.id,
+            'scout',
+            'Лесной Плетун Мрака',
+            false,
+            center.clone().add(new THREE.Vector3(-5, 0.2, -5)),
+          ),
+          createEnemy(
+            'ew-scout-2',
+            biome.id,
+            'scout',
+            'Шипастый гончий',
+            false,
+            center.clone().add(new THREE.Vector3(5, 0.2, -5)),
+          ),
+          createEnemy(
+            'ew-caster-1',
+            biome.id,
+            'caster',
+            'Часовой Зарослей',
+            false,
+            center.clone().add(new THREE.Vector3(0, 0.2, -7.5)),
+          ),
         );
       } else if (biome.id === 'wind-archipelago') {
         const steps: Array<[number, number, number, number, number]> = [
@@ -1296,13 +1409,37 @@ export function buildMedievalWorld(
             const id = `wind-spire-${sIdx + 1}`;
             const oPos = new THREE.Vector3(center.x + sx, center.y + sy, center.z + sz);
             objectives.push(
-              createObjective(scene, id, biome.id, 'Настроить Шпиль Ветра', 'spire', oPos, 0x4ad2ff, stoneMat, completedObjectives.has(id)),
+              createObjective(
+                scene,
+                id,
+                biome.id,
+                'Настроить Шпиль Ветра',
+                'spire',
+                oPos,
+                0x4ad2ff,
+                stoneMat,
+                completedObjectives.has(id),
+              ),
             );
           }
         });
         enemies.push(
-          createEnemy('wa-caster-1', biome.id, 'caster', 'Буревой Фантом', false, center.clone().add(new THREE.Vector3(-2, 0.3, -2))),
-          createEnemy('wa-caster-2', biome.id, 'caster', 'Страж Вихря', false, center.clone().add(new THREE.Vector3(6.4, 4.2, -3.6))),
+          createEnemy(
+            'wa-caster-1',
+            biome.id,
+            'caster',
+            'Буревой Фантом',
+            false,
+            center.clone().add(new THREE.Vector3(-2, 0.3, -2)),
+          ),
+          createEnemy(
+            'wa-caster-2',
+            biome.id,
+            'caster',
+            'Страж Вихря',
+            false,
+            center.clone().add(new THREE.Vector3(6.4, 4.2, -3.6)),
+          ),
         );
       } else if (biome.id === 'sunken-echo') {
         const water = new THREE.Mesh(
@@ -1324,17 +1461,43 @@ export function buildMedievalWorld(
           colliders.cylinders.push({ x: rx, z: rz, minY: center.y, maxY: center.y + 4.4, radius: 0.6 });
         }
 
-        [new THREE.Vector3(-8, 0, 0), new THREE.Vector3(8, 0, 0), new THREE.Vector3(0, 0, -9.5)].forEach((off, oIdx) => {
-          const id = `echo-beacon-${oIdx + 1}`;
-          const pos = center.clone().add(off);
-          pos.y = center.y + sampleIslandHeight(biome.id, off.x, off.z);
-          objectives.push(
-            createObjective(scene, id, biome.id, 'Зажечь Жемчужный Маяк', 'beacon', pos, 0x6d9bff, stoneMat, completedObjectives.has(id)),
-          );
-        });
+        [new THREE.Vector3(-8, 0, 0), new THREE.Vector3(8, 0, 0), new THREE.Vector3(0, 0, -9.5)].forEach(
+          (off, oIdx) => {
+            const id = `echo-beacon-${oIdx + 1}`;
+            const pos = center.clone().add(off);
+            pos.y = center.y + sampleIslandHeight(biome.id, off.x, off.z);
+            objectives.push(
+              createObjective(
+                scene,
+                id,
+                biome.id,
+                'Зажечь Жемчужный Маяк',
+                'beacon',
+                pos,
+                0x6d9bff,
+                stoneMat,
+                completedObjectives.has(id),
+              ),
+            );
+          },
+        );
         enemies.push(
-          createEnemy('se-scout-1', biome.id, 'scout', 'Глубинный мимик', false, center.clone().add(new THREE.Vector3(-4, 0.2, -3))),
-          createEnemy('se-boss', biome.id, 'commander', 'Страж Глубин', true, center.clone().add(new THREE.Vector3(0, 0.4, -5.5))),
+          createEnemy(
+            'se-scout-1',
+            biome.id,
+            'scout',
+            'Глубинный мимик',
+            false,
+            center.clone().add(new THREE.Vector3(-4, 0.2, -3)),
+          ),
+          createEnemy(
+            'se-boss',
+            biome.id,
+            'commander',
+            'Страж Глубин',
+            true,
+            center.clone().add(new THREE.Vector3(0, 0.4, -5.5)),
+          ),
         );
       } else {
         for (let s = 0; s < 8; s++) {
@@ -1343,7 +1506,12 @@ export function buildMedievalWorld(
           const rz = center.z + Math.sin(ang) * 15.2;
           const spire = new THREE.Mesh(
             new THREE.ConeGeometry(1.1, 6.2 + (s % 3), 5),
-            new THREE.MeshStandardMaterial({ color: 0x362228, emissive: 0x8c2828, emissiveIntensity: 0.42, flatShading: true }),
+            new THREE.MeshStandardMaterial({
+              color: 0x362228,
+              emissive: 0x8c2828,
+              emissiveIntensity: 0.42,
+              flatShading: true,
+            }),
           );
           spire.position.set(rx, center.y + 3.0, rz);
           spire.castShadow = true;
@@ -1356,12 +1524,36 @@ export function buildMedievalWorld(
           const pos = center.clone().add(off);
           pos.y = center.y + sampleIslandHeight(biome.id, off.x, off.z);
           objectives.push(
-            createObjective(scene, id, biome.id, 'Разрушить Якорь Затмения', 'anchor', pos, 0xff704d, stoneMat, completedObjectives.has(id)),
+            createObjective(
+              scene,
+              id,
+              biome.id,
+              'Разрушить Якорь Затмения',
+              'anchor',
+              pos,
+              0xff704d,
+              stoneMat,
+              completedObjectives.has(id),
+            ),
           );
         });
         enemies.push(
-          createEnemy(`${biome.id}-caster`, biome.id, 'caster', 'Инквизитор Затмения', false, center.clone().add(new THREE.Vector3(4.5, 0.4, -4.5))),
-          createEnemy(`${biome.id}-commander`, biome.id, 'commander', 'Командор Ордена Теней', true, center.clone().add(new THREE.Vector3(0, 1.1, -5.5))),
+          createEnemy(
+            `${biome.id}-caster`,
+            biome.id,
+            'caster',
+            'Инквизитор Затмения',
+            false,
+            center.clone().add(new THREE.Vector3(4.5, 0.4, -4.5)),
+          ),
+          createEnemy(
+            `${biome.id}-commander`,
+            biome.id,
+            'commander',
+            'Командор Ордена Теней',
+            true,
+            center.clone().add(new THREE.Vector3(0, 1.1, -5.5)),
+          ),
         );
       }
     }
@@ -1406,7 +1598,12 @@ export function buildMedievalWorld(
     shardGroup.add(shardHalo);
     const shardRing = new THREE.Mesh(
       new THREE.RingGeometry(0.9, 1.15, 24),
-      new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({
+        color: accentColor,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+      }),
     );
     shardRing.rotation.x = -Math.PI / 2;
     shardRing.position.y = -0.9;

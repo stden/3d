@@ -21,8 +21,7 @@ export class MockIncomingMessage extends EventEmitter {
     this.method = opts.method;
     this.url = opts.url;
     this.headers = opts.headers ?? {};
-    this.socket =
-      opts.remoteAddress === undefined ? {} : { remoteAddress: opts.remoteAddress };
+    this.socket = opts.remoteAddress === undefined ? {} : { remoteAddress: opts.remoteAddress };
   }
 
   public destroy(): this {
@@ -48,10 +47,7 @@ export class MockServerResponse extends EventEmitter {
   public writableEnded = false;
   public body = '';
 
-  public writeHead(
-    status: number,
-    headers?: Record<string, string | number | readonly string[]>,
-  ): this {
+  public writeHead(status: number, headers?: Record<string, string | number | readonly string[]>): this {
     this.statusCode = status;
     if (headers) {
       for (const [k, v] of Object.entries(headers)) {
@@ -63,9 +59,7 @@ export class MockServerResponse extends EventEmitter {
   }
 
   public setHeader(name: string, value: string | number | readonly string[]): this {
-    this.headers[name.toLowerCase()] = Array.isArray(value)
-      ? value.join(', ')
-      : String(value);
+    this.headers[name.toLowerCase()] = Array.isArray(value) ? value.join(', ') : String(value);
     return this;
   }
 

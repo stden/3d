@@ -18,7 +18,7 @@ export interface ColliderBox {
   standable: boolean;
 }
 
-export type ObjectiveKind = 'shrine' | 'spire' | 'beacon' | 'anchor';
+type ObjectiveKind = 'shrine' | 'spire' | 'beacon' | 'anchor';
 
 export interface BiomeQuestObjective {
   id: string;
@@ -33,7 +33,7 @@ export interface BiomeQuestObjective {
 }
 
 export type EnemyArchetype = 'scout' | 'caster' | 'commander';
-export type EnemyState = 'patrol' | 'chase' | 'windup' | 'attack' | 'stagger' | 'dead';
+type EnemyState = 'patrol' | 'chase' | 'windup' | 'attack' | 'stagger' | 'dead';
 
 export interface EnemyEntity {
   id: string;

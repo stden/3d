@@ -2,8 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 const TEST_MASTER_TOKEN =
-  process.env.E2E_MCP_TOKEN ??
-  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  process.env.E2E_MCP_TOKEN ?? '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 function parseMcpSse(raw: string): { result?: Record<string, unknown>; error?: unknown } {
   for (const line of raw.split(/\r?\n/)) {
@@ -39,7 +38,7 @@ async function callMcpTool(
   expect(res.status()).toBe(200);
   const parsed = parseMcpSse(await res.text());
   expect(parsed.error).toBeUndefined();
-  const content = (parsed.result?.content as Array<{ text: string }>) ?? [];
+  const content = (parsed.result?.content as Array<{ text: string }> | undefined) ?? [];
   return content[0]?.text ?? '';
 }
 

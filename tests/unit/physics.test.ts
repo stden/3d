@@ -46,9 +46,7 @@ describe('src/engine/physics.ts', () => {
     // temple
     expect(sampleIslandHeight('temple', 1, 1)).toBe(0.95);
     expect(sampleIslandHeight('temple', 4.5, 0)).toBe(0.48);
-    expect(sampleIslandHeight('temple', 8, 8)).toBeCloseTo(
-      Math.sin(2) * Math.cos(2) * 0.14,
-    );
+    expect(sampleIslandHeight('temple', 8, 8)).toBeCloseTo(Math.sin(2) * Math.cos(2) * 0.14);
 
     // emerald-wilds (inside and outside 4.5 radius)
     expect(sampleIslandHeight('emerald-wilds', 2, 0)).toBeGreaterThan(0);
@@ -63,9 +61,7 @@ describe('src/engine/physics.ts', () => {
 
     // sunken-echo (inside and outside 5.2 radius)
     expect(sampleIslandHeight('sunken-echo', 1, 1)).toBe(0.38);
-    expect(sampleIslandHeight('sunken-echo', 7, 3)).toBeCloseTo(
-      Math.cos(2.1) * Math.sin(0.9) * 0.18,
-    );
+    expect(sampleIslandHeight('sunken-echo', 7, 3)).toBeCloseTo(Math.cos(2.1) * Math.sin(0.9) * 0.18);
 
     // ash-citadel (core, mid ring, outer ring)
     expect(sampleIslandHeight('ash-citadel', 2, 1)).toBe(1.1);
@@ -202,17 +198,26 @@ describe('src/engine/physics.ts', () => {
     expect(sLeft.position.x).toBeCloseTo(4 - PLAYER_RADIUS);
     expect(sLeft.velocity.x).toBe(0);
 
-    const sRight = makeState({ position: new THREE.Vector3(8.4, 1, 0), velocity: new THREE.Vector3(-2, 0, 0) });
+    const sRight = makeState({
+      position: new THREE.Vector3(8.4, 1, 0),
+      velocity: new THREE.Vector3(-2, 0, 0),
+    });
     stepCharacterPhysics(sRight, new THREE.Vector3(), false, false, colliders, FIXED_DT, onFall);
     expect(sRight.position.x).toBeCloseTo(8 + PLAYER_RADIUS);
     expect(sRight.velocity.x).toBe(0);
 
-    const sFront = makeState({ position: new THREE.Vector3(6, 1, -2.4), velocity: new THREE.Vector3(0, 0, 2) });
+    const sFront = makeState({
+      position: new THREE.Vector3(6, 1, -2.4),
+      velocity: new THREE.Vector3(0, 0, 2),
+    });
     stepCharacterPhysics(sFront, new THREE.Vector3(), false, false, colliders, FIXED_DT, onFall);
     expect(sFront.position.z).toBeCloseTo(-2 - PLAYER_RADIUS);
     expect(sFront.velocity.z).toBe(0);
 
-    const sBack = makeState({ position: new THREE.Vector3(6, 1, 2.4), velocity: new THREE.Vector3(0, 0, -2) });
+    const sBack = makeState({
+      position: new THREE.Vector3(6, 1, 2.4),
+      velocity: new THREE.Vector3(0, 0, -2),
+    });
     stepCharacterPhysics(sBack, new THREE.Vector3(), false, false, colliders, FIXED_DT, onFall);
     expect(sBack.position.z).toBeCloseTo(2 + PLAYER_RADIUS);
     expect(sBack.velocity.z).toBe(0);

@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "resolveJsonModule": true
   },
-  "include": ["vitest.config.ts", "tests/unit/**/*.ts", "src/**/*.ts", "server/**/*.ts"]
+  "include": ["vite.config.ts", "vitest.config.ts", "tests/unit/**/*.ts", "src/**/*.ts", "server/**/*.ts"]
 }

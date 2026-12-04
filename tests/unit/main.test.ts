@@ -143,7 +143,7 @@ describe('src/main.ts', () => {
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => updatedWorld,
+        json: () => Promise.resolve(updatedWorld),
       }),
     );
 
@@ -217,7 +217,7 @@ describe('src/main.ts', () => {
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => updatedWorld,
+        json: () => Promise.resolve(updatedWorld),
       }),
     );
     document.getElementById('btn-sync-mcp')?.click();
@@ -253,9 +253,7 @@ describe('src/main.ts', () => {
 
     // Multi-client MCP selector & copy buttons (resolved, rejected, missing clipboard)
     for (const cid of ['claude', 'grok', 'ide', 'chatgpt']) {
-      document
-        .querySelector<HTMLButtonElement>(`.mcp-client-pill[data-client="${cid}"]`)
-        ?.click();
+      document.querySelector<HTMLButtonElement>(`.mcp-client-pill[data-client="${cid}"]`)?.click();
     }
     expect(document.getElementById('mcp-client-snippet')?.textContent).toContain(
       'https://3d.hara.center/mcp',
@@ -319,10 +317,7 @@ describe('src/main.ts', () => {
     extraDpad.className = 'dpad-btn';
     document.body.appendChild(extraDpad);
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: false, status: 503 }),
-    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
 
     await import('../../src/main');
     await Promise.resolve();
@@ -365,7 +360,7 @@ describe('src/main.ts', () => {
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ meta: null, biomes: [] }),
+        json: () => Promise.resolve({ meta: null, biomes: [] }),
       }),
     );
     await import('../../src/main');

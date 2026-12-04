@@ -1,12 +1,7 @@
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { getWorldSnapshot, initDatabase } from './db.js';
 import { handleMcpRequest } from './mcp.js';
-import {
-  handleOAuthRoute,
-  isAuthorizedBearer,
-  sendJson,
-  sendUnauthorizedMcp,
-} from './oauth.js';
+import { handleOAuthRoute, isAuthorizedBearer, sendJson, sendUnauthorizedMcp } from './oauth.js';
 
 const PORT = Number(process.env.PORT ?? 8240);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -21,7 +16,7 @@ if (!MASTER_TOKEN || MASTER_TOKEN.length < 32) {
 
 const db = initDatabase(DB_PATH);
 
-const httpServer = createServer(async (req, res) => {
+async function handleHttpRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {
     const hostHeader = req.headers.host ?? `${HOST}:${PORT}`;
     const url = new URL(req.url ?? '/', `http://${hostHeader}`);
@@ -70,6 +65,10 @@ const httpServer = createServer(async (req, res) => {
       sendJson(res, 500, { error: 'internal_error' });
     }
   }
+}
+
+const httpServer = createServer((req, res) => {
+  void handleHttpRequest(req, res);
 });
 
 httpServer.listen(PORT, HOST, () => {

@@ -20,10 +20,7 @@ function formatRow(r: BenchResultRow): Record<string, string | number> {
 
 const jsonMode = process.argv.includes('--json');
 
-const results = [
-  ...(await runPhysicsBenchmarks()),
-  ...(await runDbMcpBenchmarks()),
-];
+const results = [...(await runPhysicsBenchmarks()), ...(await runDbMcpBenchmarks())];
 
 if (jsonMode) {
   console.log(JSON.stringify(results, null, 2));

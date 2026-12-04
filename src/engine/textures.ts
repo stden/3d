@@ -8,7 +8,10 @@ function seededRand(seed: number): () => number {
   };
 }
 
-function makeCanvas(width: number, height: number): {
+function makeCanvas(
+  width: number,
+  height: number,
+): {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D | null;
 } {
@@ -18,7 +21,12 @@ function makeCanvas(width: number, height: number): {
   return { canvas, ctx: canvas.getContext('2d') };
 }
 
-function makeRepeatTexture(canvas: HTMLCanvasElement, repeatX: number, repeatY: number, isSrgb: boolean): THREE.CanvasTexture {
+function makeRepeatTexture(
+  canvas: HTMLCanvasElement,
+  repeatX: number,
+  repeatY: number,
+  isSrgb: boolean,
+): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -51,10 +59,25 @@ export function createGroundTexture(biomeId: string): GroundTexturePair {
   const { canvas: roughCanvas, ctx: rctx } = makeCanvas(size, size);
   const { canvas: bumpCanvas, ctx: bctx } = makeCanvas(size, size);
 
-  const palettes: Record<string, { base: string; stone: string; stoneHi: string; moss: string; mud: string }> = {
+  const palettes: Record<
+    string,
+    { base: string; stone: string; stoneHi: string; moss: string; mud: string }
+  > = {
     temple: { base: '#4c4136', stone: '#787166', stoneHi: '#9b9387', moss: '#476342', mud: '#352c23' },
-    'emerald-wilds': { base: '#344f38', stone: '#5e6d61', stoneHi: '#7e9182', moss: '#43784a', mud: '#283d2c' },
-    'wind-archipelago': { base: '#495469', stone: '#7a879e', stoneHi: '#9eabc4', moss: '#526f78', mud: '#353e4e' },
+    'emerald-wilds': {
+      base: '#344f38',
+      stone: '#5e6d61',
+      stoneHi: '#7e9182',
+      moss: '#43784a',
+      mud: '#283d2c',
+    },
+    'wind-archipelago': {
+      base: '#495469',
+      stone: '#7a879e',
+      stoneHi: '#9eabc4',
+      moss: '#526f78',
+      mud: '#353e4e',
+    },
     'sunken-echo': { base: '#2c465e', stone: '#546e85', stoneHi: '#7695b0', moss: '#377378', mud: '#1e3346' },
     'ash-citadel': { base: '#473338', stone: '#6e585d', stoneHi: '#8c7278', moss: '#734436', mud: '#2e1f23' },
   };
@@ -393,7 +416,14 @@ export function createWindowTexture(): WindowTexturePair {
 
   if (ctx && ectx) {
     const drawPanes = (target: CanvasRenderingContext2D, frameHex: string) => {
-      const grad = target.createRadialGradient(size * 0.5, size * 0.55, 8, size * 0.5, size * 0.55, size * 0.65);
+      const grad = target.createRadialGradient(
+        size * 0.5,
+        size * 0.55,
+        8,
+        size * 0.5,
+        size * 0.55,
+        size * 0.65,
+      );
       grad.addColorStop(0, '#fff7cf');
       grad.addColorStop(0.5, '#ffbe4d');
       grad.addColorStop(1, '#c96816');

@@ -90,7 +90,9 @@ function makeDom() {
 function makeCallbacks() {
   const hudHistory: EngineHudState[] = [];
   const callbacks: EngineCallbacks = {
-    onHudUpdate: vi.fn((hud) => hudHistory.push(hud)),
+    onHudUpdate: vi.fn((hud: EngineHudState) => {
+      hudHistory.push(hud);
+    }),
     onToast: vi.fn(),
     onDamageFlash: vi.fn(),
     onProgressChanged: vi.fn(),

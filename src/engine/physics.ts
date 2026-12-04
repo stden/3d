@@ -151,7 +151,12 @@ export function stepCharacterPhysics(
     if (!insideXZ) continue;
 
     // Stand on top if falling or already above top
-    if (box.standable && prevY >= box.maxY - 0.35 && state.position.y <= box.maxY + 0.08 && state.velocity.y <= 0.5) {
+    if (
+      box.standable &&
+      prevY >= box.maxY - 0.35 &&
+      state.position.y <= box.maxY + 0.08 &&
+      state.velocity.y <= 0.5
+    ) {
       if (box.maxY > supportY) {
         supportY = box.maxY;
       }
@@ -190,7 +195,11 @@ export function stepCharacterPhysics(
   }
 
   // Soft boundary guard: keep inside island perimeter with slight ledge forgiveness, respawn if fallen off void
-  if (distFromCenter > colliders.radius + 1.2 && !state.grounded && state.position.y < colliders.center.y - 9.5) {
+  if (
+    distFromCenter > colliders.radius + 1.2 &&
+    !state.grounded &&
+    state.position.y < colliders.center.y - 9.5
+  ) {
     state.position.copy(colliders.spawnPoint);
     state.velocity.set(0, 0, 0);
     state.grounded = true;

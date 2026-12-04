@@ -76,7 +76,9 @@ test.describe('3D Engine, Oak-Brass HUD, Controls & Codex', () => {
     await expect(page.locator('#mcp-counts')).toHaveText('5 миров • 5 персонажей • 8 записей лора');
     await expect(page.locator('#mcp-client-snippet')).toContainText('https://3d.hara.center/mcp');
     await page.getByRole('button', { name: 'Claude', exact: true }).click();
-    await expect(page.locator('#mcp-client-snippet')).toContainText('claude mcp add --transport http crystal3d');
+    await expect(page.locator('#mcp-client-snippet')).toContainText(
+      'claude mcp add --transport http crystal3d',
+    );
     await page.getByRole('button', { name: 'Grok (xAI)', exact: true }).click();
     await expect(page.locator('#mcp-client-snippet')).toContainText('"server_label": "crystal3d"');
     await page.getByRole('button', { name: 'Cursor / VS Code / CLI', exact: true }).click();

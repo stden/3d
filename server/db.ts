@@ -1,19 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type {
-  BiomeRecord,
-  CharacterRecord,
-  LoreEntryRecord,
-  ProjectMeta,
-  WorldSnapshot,
-} from './types.js';
+import type { BiomeRecord, CharacterRecord, LoreEntryRecord, ProjectMeta, WorldSnapshot } from './types.js';
 
 export function nowIso(): string {
   return new Date().toISOString();
 }
 
 export function initDatabase(dbPath: string): DatabaseSync {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- DB_PATH comes from trusted server config
   mkdirSync(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA journal_mode = WAL;');
@@ -473,8 +468,8 @@ export function listBiomes(db: DatabaseSync): BiomeRecord[] {
 }
 
 export function getBiome(db: DatabaseSync, id: string): BiomeRecord | null {
-  const row = db.prepare('SELECT * FROM biomes WHERE id = ?').get(id);
-  return (row as unknown as BiomeRecord) ?? null;
+  const row = db.prepare('SELECT * FROM biomes WHERE id = ?').get(id) as BiomeRecord | undefined;
+  return row ?? null;
 }
 
 export function listCharacters(
@@ -519,9 +514,7 @@ export function listLore(
     params.push(q, q, q);
   }
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const rows = db
-    .prepare(`SELECT * FROM lore_entries ${where} ORDER BY rowid ASC`)
-    .all(...params) as Array<{
+  const rows = db.prepare(`SELECT * FROM lore_entries ${where} ORDER BY rowid ASC`).all(...params) as Array<{
     id: string;
     category: string;
     title: string;

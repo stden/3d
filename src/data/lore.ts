@@ -1,4 +1,4 @@
-export interface ProjectMeta {
+interface ProjectMeta {
   id: number;
   active_title: string;
   alt_titles: string[];
@@ -29,7 +29,7 @@ export interface BiomeRecord {
   updated_at: string;
 }
 
-export interface CharacterRecord {
+interface CharacterRecord {
   id: string;
   name: string;
   role: string;
@@ -40,7 +40,7 @@ export interface CharacterRecord {
   updated_at: string;
 }
 
-export interface LoreEntryRecord {
+interface LoreEntryRecord {
   id: string;
   category: string;
   title: string;

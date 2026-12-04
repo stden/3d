@@ -9,8 +9,7 @@ const DIST_DIR = join(ROOT_DIR, 'dist');
 const FRONT_PORT = Number(process.env.E2E_PORT ?? 4190);
 const BACKEND_PORT = Number(process.env.E2E_BACKEND_PORT ?? 4191);
 const TEST_TOKEN =
-  process.env.E2E_MCP_TOKEN ??
-  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  process.env.E2E_MCP_TOKEN ?? '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 const TEMP_DB = join(tmpdir(), `crystal3d-e2e-${process.pid}-${Date.now()}.sqlite`);
 
@@ -170,9 +169,10 @@ function serveStatic(req, res, pathname) {
 
   const cleanRel = normalize(pathname === '/' ? '/index.html' : pathname).replace(/^(\.\.(\/|\\|$))+/, '');
   const candidate = join(DIST_DIR, cleanRel);
-  const filePath = candidate.startsWith(DIST_DIR) && existsSync(candidate) && statSync(candidate).isFile()
-    ? candidate
-    : join(DIST_DIR, 'index.html');
+  const filePath =
+    candidate.startsWith(DIST_DIR) && existsSync(candidate) && statSync(candidate).isFile()
+      ? candidate
+      : join(DIST_DIR, 'index.html');
 
   const ext = extname(filePath);
   const mime = MIME_TYPES[ext] ?? 'application/octet-stream';

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "App JS bundle",
+    "path": "dist/assets/index-*.js",
+    "limit": "45 kB"
+  },
+  {
+    "name": "Three.js vendor chunk",
+    "path": "dist/assets/three-*.js",
+    "limit": "170 kB"
+  },
+  {
+    "name": "App CSS bundle",
+    "path": "dist/assets/index-*.css",
+    "limit": "10 kB"
+  }
+]

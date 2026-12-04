@@ -96,7 +96,7 @@ export function buildGameBibleMarkdown(db: DatabaseSync): string {
   return lines.join('\n');
 }
 
-export function createCrystalMcpServer(db: DatabaseSync): McpServer {
+function createCrystalMcpServer(db: DatabaseSync): McpServer {
   const server = new McpServer({
     name: 'crystal3d-world',
     version: '1.0.0',
@@ -110,7 +110,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
         'Возвращает текущие рабочие названия игры, слоган, жанр, пролог, кооперативную концепцию, главную цель и статистику миров/персонажей/лора на сайте 3d.hara.center.',
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    () => {
       const snap = getWorldSnapshot(db);
       return textJson({
         meta: snap.meta,
@@ -136,13 +136,23 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
           .describe('Список рабочих вариантов названия'),
         tagline: z.string().min(1).max(500).optional().describe('Короткий слоган на главном экране'),
         genre: z.string().min(1).max(200).optional().describe('Жанр проекта'),
-        coop_summary: z.string().min(1).max(2000).optional().describe('Описание кооперативного геймплея с друзьями'),
-        prologue: z.string().min(1).max(4000).optional().describe('Предыстория катастрофы и раскола Кристалла'),
+        coop_summary: z
+          .string()
+          .min(1)
+          .max(2000)
+          .optional()
+          .describe('Описание кооперативного геймплея с друзьями'),
+        prologue: z
+          .string()
+          .min(1)
+          .max(4000)
+          .optional()
+          .describe('Предыстория катастрофы и раскола Кристалла'),
         main_goal: z.string().min(1).max(2000).optional().describe('Главная цель игроков'),
       },
       annotations: { idempotentHint: true },
     },
-    async (args) => {
+    (args) => {
       const current = getProjectMeta(db);
       const next = {
         active_title: args.active_title ?? current.active_title,
@@ -179,7 +189,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       description: 'Возвращает все миры/биомы игры с осколками, жителями, заданиями и врагами.',
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    () => {
       return textJson({ biomes: listBiomes(db) });
     },
   );
@@ -188,13 +198,14 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
     'get_biome',
     {
       title: 'Детали мира/биома',
-      description: 'Возвращает подробное описание одного биома по его id вместе со связанными персонажами и записями лора.',
+      description:
+        'Возвращает подробное описание одного биома по его id вместе со связанными персонажами и записями лора.',
       inputSchema: {
         id: z.string().min(1).describe('Идентификатор биома, например temple или emerald-wilds'),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ id }) => {
+    ({ id }) => {
       const biome = getBiome(db, id);
       if (!biome) return toolError(`Биом '${id}' не найден`);
       return textJson({
@@ -212,7 +223,12 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       description:
         'Создаёт новый мир/биом или обновляет существующий. Позволяет добавлять биомы, менять обитателей, задания, врагов, осколок кристалла и палитру для 3D-сцены.',
       inputSchema: {
-        id: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/).describe('Slug биома (латиница, цифры, дефис)'),
+        id: z
+          .string()
+          .min(1)
+          .max(64)
+          .regex(/^[a-z0-9-]+$/)
+          .describe('Slug биома (латиница, цифры, дефис)'),
         name: z.string().min(1).max(140).describe('Название мира/биома'),
         subtitle: z.string().min(1).max(160).optional(),
         summary: z.string().min(1).max(1500).optional(),
@@ -224,28 +240,47 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
         npc_name: z.string().min(1).max(140).optional(),
         npc_dialogue: z.string().min(1).max(1000).optional(),
         lore_fragment: z.string().min(1).max(1200).optional(),
-        accent_hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-        fog_hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+        accent_hex: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional(),
+        fog_hex: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional(),
         order_index: z.number().int().min(0).max(999).optional(),
       },
       annotations: { idempotentHint: true },
     },
-    async (args) => {
+    (args) => {
       const existing = getBiome(db, args.id);
       const ts = nowIso();
       const merged = {
         id: args.id,
         name: args.name,
         subtitle: args.subtitle ?? existing?.subtitle ?? 'Новый мир за порталом',
-        summary: args.summary ?? existing?.summary ?? 'Неизведанный биом, куда попал один из осколков Кристалла Жизни.',
-        atmosphere: args.atmosphere ?? existing?.atmosphere ?? 'Таинственный свет, древние руины и следы магии портала.',
+        summary:
+          args.summary ??
+          existing?.summary ??
+          'Неизведанный биом, куда попал один из осколков Кристалла Жизни.',
+        atmosphere:
+          args.atmosphere ??
+          existing?.atmosphere ??
+          'Таинственный свет, древние руины и следы магии портала.',
         inhabitants: args.inhabitants ?? existing?.inhabitants ?? 'Местные жители, ждущие помощи героев.',
-        quests: args.quests ?? existing?.quests ?? 'Исследовать окрестности, помочь жителям и вернуть осколок.',
+        quests:
+          args.quests ?? existing?.quests ?? 'Исследовать окрестности, помочь жителям и вернуть осколок.',
         enemies: args.enemies ?? existing?.enemies ?? 'Теневые стражи и порождения разлома.',
         shard_name: args.shard_name ?? existing?.shard_name ?? 'Неизвестный осколок',
         npc_name: args.npc_name ?? existing?.npc_name ?? 'Хранитель мира',
-        npc_dialogue: args.npc_dialogue ?? existing?.npc_dialogue ?? 'Путники, вы пришли вовремя — помогите нам остановить тень.',
-        lore_fragment: args.lore_fragment ?? existing?.lore_fragment ?? 'Свидетельства указывают на присутствие Ордена Теней.',
+        npc_dialogue:
+          args.npc_dialogue ??
+          existing?.npc_dialogue ??
+          'Путники, вы пришли вовремя — помогите нам остановить тень.',
+        lore_fragment:
+          args.lore_fragment ??
+          existing?.lore_fragment ??
+          'Свидетельства указывают на присутствие Ордена Теней.',
         accent_hex: args.accent_hex ?? existing?.accent_hex ?? '#63f0c8',
         fog_hex: args.fog_hex ?? existing?.fog_hex ?? '#0c1526',
         order_index: args.order_index ?? existing?.order_index ?? listBiomes(db).length,
@@ -301,7 +336,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       inputSchema: { id: z.string().min(1) },
       annotations: { destructiveHint: true },
     },
-    async ({ id }) => {
+    ({ id }) => {
       const all = listBiomes(db);
       if (all.length <= 1) return toolError('Нельзя удалить последний биом мира');
       const res = db.prepare('DELETE FROM biomes WHERE id = ?').run(id);
@@ -314,14 +349,15 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
     'list_characters',
     {
       title: 'Список персонажей и фракций',
-      description: 'Возвращает героев, спутников, местных жителей, злодеев и организации (опционально фильтр по role или biome_id).',
+      description:
+        'Возвращает героев, спутников, местных жителей, злодеев и организации (опционально фильтр по role или biome_id).',
       inputSchema: {
         role: z.string().optional(),
         biome_id: z.string().optional(),
       },
       annotations: { readOnlyHint: true },
     },
-    async (args) => {
+    (args) => {
       return textJson({ characters: listCharacters(db, args) });
     },
   );
@@ -330,9 +366,14 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
     'upsert_character',
     {
       title: 'Создать или обновить персонажа / фракцию',
-      description: 'Добавляет или редактирует героя, друга-спутника, NPC, злодея или организацию (например, лидера Ордена Теней).',
+      description:
+        'Добавляет или редактирует героя, друга-спутника, NPC, злодея или организацию (например, лидера Ордена Теней).',
       inputSchema: {
-        id: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
+        id: z
+          .string()
+          .min(1)
+          .max(64)
+          .regex(/^[a-z0-9-]+$/),
         name: z.string().min(1).max(140),
         role: z.string().min(1).max(100),
         biome_id: z.string().nullable().optional(),
@@ -342,10 +383,9 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       },
       annotations: { idempotentHint: true },
     },
-    async (args) => {
+    (args) => {
       const existing = db.prepare('SELECT * FROM characters WHERE id = ?').get(args.id) as
-        | { motivation?: string; abilities?: string; biome_id?: string | null }
-        | undefined;
+        { motivation?: string; abilities?: string; biome_id?: string | null } | undefined;
       const ts = nowIso();
       db.prepare(
         `INSERT INTO characters (id, name, role, biome_id, description, motivation, abilities, updated_at)
@@ -381,7 +421,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       inputSchema: { id: z.string().min(1) },
       annotations: { destructiveHint: true },
     },
-    async ({ id }) => {
+    ({ id }) => {
       const res = db.prepare('DELETE FROM characters WHERE id = ?').run(id);
       if (res.changes === 0) return toolError(`Персонаж '${id}' не найден`);
       return textJson({ deleted: true, id });
@@ -392,7 +432,8 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
     'list_lore',
     {
       title: 'Список легенд, механик, квестов и досье Ордена Теней',
-      description: 'Возвращает записи лора с фильтрами по category (legend, order_of_shadows, mechanic, quest, idea), biome_id или поиском query.',
+      description:
+        'Возвращает записи лора с фильтрами по category (legend, order_of_shadows, mechanic, quest, idea), biome_id или поиском query.',
       inputSchema: {
         category: z.string().optional(),
         biome_id: z.string().optional(),
@@ -400,7 +441,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       },
       annotations: { readOnlyHint: true },
     },
-    async (args) => {
+    (args) => {
       return textJson({ entries: listLore(db, args) });
     },
   );
@@ -412,7 +453,11 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       description:
         'Добавляет или обновляет легенду, заметку по Ордену Теней, игровую механику, квест или новую геймдизайнерскую идею.',
       inputSchema: {
-        id: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
+        id: z
+          .string()
+          .min(1)
+          .max(64)
+          .regex(/^[a-z0-9-]+$/),
         category: z
           .enum(['legend', 'order_of_shadows', 'mechanic', 'quest', 'idea'])
           .describe('Категория записи'),
@@ -424,7 +469,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       },
       annotations: { idempotentHint: true },
     },
-    async (args) => {
+    (args) => {
       const ts = nowIso();
       db.prepare(
         `INSERT INTO lore_entries (id, category, title, summary, content, biome_id, tags_json, updated_at)
@@ -460,7 +505,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       inputSchema: { id: z.string().min(1) },
       annotations: { destructiveHint: true },
     },
-    async ({ id }) => {
+    ({ id }) => {
       const res = db.prepare('DELETE FROM lore_entries WHERE id = ?').run(id);
       if (res.changes === 0) return toolError(`Запись '${id}' не найдена`);
       return textJson({ deleted: true, id });
@@ -477,10 +522,20 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ query }) => {
+    ({ query }) => {
       const q = query.trim().toLowerCase();
       const biomes = listBiomes(db).filter((b) =>
-        [b.name, b.subtitle, b.summary, b.atmosphere, b.inhabitants, b.quests, b.enemies, b.shard_name, b.lore_fragment]
+        [
+          b.name,
+          b.subtitle,
+          b.summary,
+          b.atmosphere,
+          b.inhabitants,
+          b.quests,
+          b.enemies,
+          b.shard_name,
+          b.lore_fragment,
+        ]
           .join(' ')
           .toLowerCase()
           .includes(q),
@@ -500,7 +555,7 @@ export function createCrystalMcpServer(db: DatabaseSync): McpServer {
       description: 'Выгружает полную структурированную дизайн-документацию мира игры в формате Markdown.',
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    () => {
       return textMarkdown(buildGameBibleMarkdown(db));
     },
   );
@@ -518,7 +573,11 @@ export async function handleMcpRequest(
     sendJson(
       res,
       405,
-      { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed in stateless MCP mode' }, id: null },
+      {
+        jsonrpc: '2.0',
+        error: { code: -32000, message: 'Method not allowed in stateless MCP mode' },
+        id: null,
+      },
       { Allow: 'POST' },
     );
     return;
@@ -536,7 +595,11 @@ export async function handleMcpRequest(
   try {
     parsedBody = rawBody ? JSON.parse(rawBody) : undefined;
   } catch {
-    sendJson(res, 400, { jsonrpc: '2.0', error: { code: -32700, message: 'Parse error: invalid JSON' }, id: null });
+    sendJson(res, 400, {
+      jsonrpc: '2.0',
+      error: { code: -32700, message: 'Parse error: invalid JSON' },
+      id: null,
+    });
     return;
   }
 
@@ -556,7 +619,11 @@ export async function handleMcpRequest(
   } catch (err) {
     console.error('MCP transport error:', err);
     if (!res.headersSent) {
-      sendJson(res, 500, { jsonrpc: '2.0', error: { code: -32603, message: 'Internal server error' }, id: null });
+      sendJson(res, 500, {
+        jsonrpc: '2.0',
+        error: { code: -32603, message: 'Internal server error' },
+        id: null,
+      });
     }
   }
 }

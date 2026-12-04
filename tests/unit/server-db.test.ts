@@ -88,9 +88,7 @@ describe('server/db.ts', () => {
     expect(listCharacters(db)).toHaveLength(5);
     expect(listCharacters(db, { role: 'Протагонист' })).toHaveLength(1);
     expect(listCharacters(db, { biome_id: 'ash-citadel' })).toHaveLength(2);
-    expect(
-      listCharacters(db, { role: 'антагонист', biome_id: 'ash-citadel' }),
-    ).toHaveLength(1);
+    expect(listCharacters(db, { role: 'антагонист', biome_id: 'ash-citadel' })).toHaveLength(1);
     db.close();
   });
 

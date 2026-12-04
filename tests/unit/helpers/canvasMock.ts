@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-export interface MockGradient {
+interface MockGradient {
   addColorStop: (offset: number, color: string) => void;
 }
 
@@ -17,15 +17,7 @@ export interface MockCanvasContext2D {
   clearRect: (x: number, y: number, w: number, h: number) => void;
   beginPath: () => void;
   closePath: () => void;
-  ellipse: (
-    x: number,
-    y: number,
-    rx: number,
-    ry: number,
-    rot: number,
-    start: number,
-    end: number,
-  ) => void;
+  ellipse: (x: number, y: number, rx: number, ry: number, rot: number, start: number, end: number) => void;
   arc: (x: number, y: number, r: number, start: number, end: number) => void;
   fill: () => void;
   stroke: () => void;
@@ -35,14 +27,7 @@ export interface MockCanvasContext2D {
   rotate: (angle: number) => void;
   moveTo: (x: number, y: number) => void;
   lineTo: (x: number, y: number) => void;
-  bezierCurveTo: (
-    cp1x: number,
-    cp1y: number,
-    cp2x: number,
-    cp2y: number,
-    x: number,
-    y: number,
-  ) => void;
+  bezierCurveTo: (cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number) => void;
   fillText: (text: string, x: number, y: number) => void;
   createLinearGradient: (x0: number, y0: number, x1: number, y1: number) => MockGradient;
   createRadialGradient: (
@@ -55,7 +40,7 @@ export interface MockCanvasContext2D {
   ) => MockGradient;
 }
 
-export function createMockCanvas2D(): MockCanvasContext2D {
+function createMockCanvas2D(): MockCanvasContext2D {
   const noop = () => {};
   const grad = (): MockGradient => ({ addColorStop: noop });
   return {
@@ -88,17 +73,12 @@ export function createMockCanvas2D(): MockCanvasContext2D {
   };
 }
 
-export function stubCanvas2D(
-  mode: 'mock' | 'null' | ((callIndex: number) => boolean) = 'mock',
-) {
+export function stubCanvas2D(mode: 'mock' | 'null' | ((callIndex: number) => boolean) = 'mock') {
   let callIndex = 0;
-  return vi
-    .spyOn(HTMLCanvasElement.prototype, 'getContext')
-    .mockImplementation(((contextId: string) => {
-      if (contextId !== '2d') return null;
-      const idx = callIndex++;
-      const allow =
-        mode === 'mock' ? true : mode === 'null' ? false : mode(idx);
-      return allow ? (createMockCanvas2D() as unknown as CanvasRenderingContext2D) : null;
-    }) as HTMLCanvasElement['getContext']);
+  return vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((contextId: string) => {
+    if (contextId !== '2d') return null;
+    const idx = callIndex++;
+    const allow = mode === 'mock' ? true : mode === 'null' ? false : mode(idx);
+    return allow ? (createMockCanvas2D() as unknown as CanvasRenderingContext2D) : null;
+  }) as HTMLCanvasElement['getContext']);
 }

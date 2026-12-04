@@ -35,11 +35,9 @@ describe('server/index.ts', () => {
       else process.env.MCP_ACCESS_TOKEN = badToken;
 
       const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const exitSpy = vi
-        .spyOn(process, 'exit')
-        .mockImplementation((() => {
-          throw EXIT_SENTINEL;
-        }) as never);
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+        throw EXIT_SENTINEL;
+      });
 
       await expect(import('../../server/index.js')).rejects.toThrow(EXIT_SENTINEL);
       expect(exitSpy).toHaveBeenCalledWith(1);
@@ -55,11 +53,12 @@ describe('server/index.ts', () => {
     const closeDbSpy = vi.fn();
     const fakeDb = { close: closeDbSpy };
     const getWorldSnapshotSpy = vi.fn(() => ({ meta: { active_title: 'Test' }, biomes: [] }));
-    const handleMcpRequestSpy = vi.fn(async (_req: IncomingMessage, res: ServerResponse) => {
+    const handleMcpRequestSpy = vi.fn((_req: IncomingMessage, res: ServerResponse) => {
       res.writeHead(200);
       res.end('mcp-ok');
+      return Promise.resolve();
     });
-    const handleOAuthRouteSpy = vi.fn(async () => false);
+    const handleOAuthRouteSpy = vi.fn(() => Promise.resolve(false));
     const isAuthorizedBearerSpy = vi.fn(() => false);
     const sendUnauthorizedMcpSpy = vi.fn((res: ServerResponse) => {
       res.writeHead(401);
@@ -70,7 +69,13 @@ describe('server/index.ts', () => {
       res.end(JSON.stringify(payload));
     });
 
-    let requestHandler!: (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+    let requestHandler!: (req: IncomingMessage, res: ServerResponse) => void;
+    const dispatch = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+      requestHandler(req, res);
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    };
     const fakeServer = {
       listen: vi.fn((_port: number, _host: string, cb: () => void) => {
         cb();
@@ -117,12 +122,12 @@ describe('server/index.ts', () => {
 
       // /api/health and /health (plus fallback url & method when omitted)
       const h1 = createMockReqRes({ method: 'GET', url: '/api/health' });
-      await requestHandler(h1.req, h1.res);
+      await dispatch(h1.req, h1.res);
       expect(h1.res.statusCode).toBe(200);
       expect(h1.res.json<{ service: string }>().service).toBe('crystal3d-mcp');
 
       const h2 = createMockReqRes({ method: 'GET', url: '/health' });
-      await requestHandler(h2.req, h2.res);
+      await dispatch(h2.req, h2.res);
       expect(h2.res.statusCode).toBe(200);
 
       // /api/world
@@ -131,49 +136,49 @@ describe('server/index.ts', () => {
         url: '/api/world',
         headers: { host: '3d.hara.center' },
       });
-      await requestHandler(wCtx.req, wCtx.res);
+      await dispatch(wCtx.req, wCtx.res);
       expect(getWorldSnapshotSpy).toHaveBeenCalledWith(fakeDb);
       expect(wCtx.res.statusCode).toBe(200);
 
       // OAuth handled route
       handleOAuthRouteSpy.mockResolvedValueOnce(true);
       const oaCtx = createMockReqRes({ method: 'GET', url: '/authorize' });
-      await requestHandler(oaCtx.req, oaCtx.res);
+      await dispatch(oaCtx.req, oaCtx.res);
       expect(oaCtx.res.body).toBe('');
 
       // /mcp OPTIONS -> 204
       const optCtx = createMockReqRes({ method: 'OPTIONS', url: '/mcp' });
-      await requestHandler(optCtx.req, optCtx.res);
+      await dispatch(optCtx.req, optCtx.res);
       expect(optCtx.res.statusCode).toBe(204);
 
       // /mcp unauthorized -> 401
       isAuthorizedBearerSpy.mockReturnValueOnce(false);
       const unauthCtx = createMockReqRes({ method: 'POST', url: '/mcp/sub' });
-      await requestHandler(unauthCtx.req, unauthCtx.res);
+      await dispatch(unauthCtx.req, unauthCtx.res);
       expect(sendUnauthorizedMcpSpy).toHaveBeenCalled();
 
       // /mcp authorized -> handleMcpRequest
       isAuthorizedBearerSpy.mockReturnValueOnce(true);
       const mcpCtx = createMockReqRes({ method: 'POST', url: '/mcp' });
-      await requestHandler(mcpCtx.req, mcpCtx.res);
+      await dispatch(mcpCtx.req, mcpCtx.res);
       expect(handleMcpRequestSpy).toHaveBeenCalledWith(mcpCtx.req, mcpCtx.res, fakeDb);
 
       // Unknown route (with omitted req.url and req.method) -> 404
       const notFoundCtx = createMockReqRes({});
-      await requestHandler(notFoundCtx.req, notFoundCtx.res);
+      await dispatch(notFoundCtx.req, notFoundCtx.res);
       expect(notFoundCtx.res.statusCode).toBe(404);
 
       // Unhandled error with headersSent = false -> 500 JSON
       handleOAuthRouteSpy.mockRejectedValueOnce(new Error('boom'));
       const errCtx1 = createMockReqRes({ method: 'GET', url: '/boom' });
-      await requestHandler(errCtx1.req, errCtx1.res);
+      await dispatch(errCtx1.req, errCtx1.res);
       expect(errCtx1.res.statusCode).toBe(500);
 
       // Unhandled error with headersSent = true -> skip sendJson
       handleOAuthRouteSpy.mockRejectedValueOnce(new Error('boom2'));
       const errCtx2 = createMockReqRes({ method: 'GET', url: '/boom2' });
       errCtx2.res.headersSent = true;
-      await requestHandler(errCtx2.req, errCtx2.res);
+      await dispatch(errCtx2.req, errCtx2.res);
       expect(errCtx2.res.body).toBe('');
 
       // Explicit env branch + SIGTERM / SIGINT shutdown handlers
@@ -208,7 +213,7 @@ describe('server/index.ts', () => {
     }));
     vi.doMock('../../server/mcp.js', () => ({ handleMcpRequest: vi.fn() }));
     vi.doMock('../../server/oauth.js', () => ({
-      handleOAuthRoute: vi.fn(async () => false),
+      handleOAuthRoute: vi.fn(() => Promise.resolve(false)),
       isAuthorizedBearer: vi.fn(() => false),
       sendJson: vi.fn(),
       sendUnauthorizedMcp: vi.fn(),

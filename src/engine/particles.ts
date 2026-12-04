@@ -37,11 +37,7 @@ export class ParticleSystem {
       const theta = Math.random() * Math.PI * 2;
       const up = 0.35 + Math.random() * 0.9;
       const spd = speed * (0.45 + Math.random() * 0.75);
-      const vel = new THREE.Vector3(
-        Math.cos(theta) * spd,
-        up * spd,
-        Math.sin(theta) * spd,
-      );
+      const vel = new THREE.Vector3(Math.cos(theta) * spd, up * spd, Math.sin(theta) * spd);
       this.scene.add(mesh);
       this.particles.push({
         mesh,
