@@ -1,0 +1,10 @@
+.git
+.github
+node_modules
+coverage
+playwright-report
+test-results
+dist
+dist-bench
+dist-server
+data

@@ -1,0 +1,18 @@
+services:
+  crystal3d-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: crystal3d-mcp:production
+    container_name: crystal3d-mcp
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - /etc/crystal3d-mcp.env
+    volumes:
+      - /srv/3d.hara.center/data:/srv/3d.hara.center/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8240/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
