@@ -2,13 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-// This test exceeded the global 60s budget on CI (local runs: 10-40s). Only the time budget changes;
-// the assertions are unchanged.
-const AXE_TABS_TIMEOUT_MS = 180_000;
-
 test.describe('Accessibility (WCAG 2.0 A/AA)', () => {
   test('main 3D HUD and all Codex tabs pass Axe WCAG A/AA without console errors', async ({ page }) => {
-    test.setTimeout(AXE_TABS_TIMEOUT_MS);
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {
