@@ -12,5 +12,7 @@ WORKDIR /srv/3d.hara.center
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=builder /app/dist-server ./dist-server
+RUN mkdir -p /srv/3d.hara.center/data && chown -R node:node /srv/3d.hara.center
+USER node
 ENV NODE_ENV=production
 CMD ["node", "/srv/3d.hara.center/dist-server/index.js"]
