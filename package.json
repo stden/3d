@@ -32,8 +32,8 @@
     "start:mcp": "node dist-server/index.js"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "three": "^0.187.0",
     "zod": "^4.6.7"
@@ -47,24 +47,24 @@
     "@types/three": "^0.187.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
-    "dependency-cruiser": "^18.9.0",
+    "dependency-cruiser": "^18.9.1",
     "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-no-unsanitized": "^4.1.5",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-security": "^4.2.1",
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
-    "html-validate": "^11.25.0",
-    "knip": "^6.51.1",
+    "html-validate": "^11.27.0",
+    "knip": "^6.55.0",
     "prettier": "^3.10.2",
     "size-limit": "^14.3.0",
     "stylelint": "^18.2.0",
     "stylelint-config-standard": "^41.1.0",
     "tinybench": "^6.2.5",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.1",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
