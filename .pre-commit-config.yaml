@@ -1,0 +1,65 @@
+repos:
+  - repo: local
+    hooks:
+      - id: typecheck
+        name: typecheck (tsc)
+        entry: npm run typecheck
+        language: system
+        pass_filenames: false
+        files: '\.(ts|mts)$|tsconfig.*\.json$'
+      - id: eslint
+        name: eslint
+        entry: npm run lint:ts
+        language: system
+        pass_filenames: false
+        files: '\.(ts|mts|js|mjs)$'
+      - id: stylelint
+        name: stylelint
+        entry: npm run lint:css
+        language: system
+        pass_filenames: false
+        files: '\.css$'
+      - id: html-validate
+        name: html-validate
+        entry: npm run lint:html
+        language: system
+        pass_filenames: false
+        files: '^index\.html$'
+      - id: knip
+        name: knip
+        entry: npm run lint:deps
+        language: system
+        pass_filenames: false
+        files: '\.(ts|mts|js|mjs)$|package\.json$'
+      - id: dependency-cruiser
+        name: dependency-cruiser
+        entry: npm run lint:arch
+        language: system
+        pass_filenames: false
+        files: '^(src|server)/'
+      - id: prettier
+        name: prettier
+        entry: npm run lint:format
+        language: system
+        pass_filenames: false
+      - id: hadolint
+        name: hadolint
+        entry: hadolint
+        language: system
+        types: [dockerfile]
+      - id: yamllint
+        name: yamllint
+        entry: yamllint
+        language: system
+        types: [yaml]
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        pass_filenames: false
+        files: '^\.github/workflows/.*\.ya?ml$'
+      - id: gitleaks
+        name: gitleaks
+        entry: npm run lint:secrets
+        language: system
+        pass_filenames: false

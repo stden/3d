@@ -1,0 +1,18 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore build outputs, caches, and non-secret localStorage save key"
+paths = [
+  '''^dist/''',
+  '''^dist-server/''',
+  '''^dist-bench/''',
+  '''^coverage/''',
+  '''^node_modules/''',
+  '''^playwright-report/''',
+  '''^test-results/''',
+  '''^data/'''
+]
+regexes = [
+  '''crystal3d_save_v2'''
+]

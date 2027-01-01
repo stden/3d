@@ -1,0 +1,11 @@
+dist/
+dist-server/
+dist-bench/
+coverage/
+node_modules/
+package-lock.json
+playwright-report/
+test-results/
+data/
+public/robots.txt
+public/sitemap.xml
